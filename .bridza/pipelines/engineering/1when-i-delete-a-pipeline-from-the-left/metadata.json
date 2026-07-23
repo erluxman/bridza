@@ -2,7 +2,13 @@
   "v": 1,
   "pipeline": "engineering",
   "task": "1when-i-delete-a-pipeline-from-the-left",
-  "tracking": {},
+  "tracking": {
+    "repro": {
+      "status": "done",
+      "seconds": 229,
+      "runs": []
+    }
+  },
   "flow": "bugfix",
   "template": "",
   "stages": [
