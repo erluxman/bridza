@@ -6,9 +6,10 @@ import * as api from "../api/client.js";
 import { base } from "../lib/format.js";
 import { Hamburger } from "../ui.jsx";
 
-export function Sidebar({ proj, running, runningTasks, active, onPipe, onNewPipe, onClose, onPick, recents, onOpen, onOpenTask, onCollapse, inboxCount, inboxActive, onInbox, planActive, onPlan }) {
+export function Sidebar({ dir, proj, running, runningTasks, active, onPipe, onNewPipe, onClose, onPick, recents, onOpen, onOpenTask, onCollapse, inboxCount, inboxActive, onInbox, planActive, onPlan, onArchive }) {
   const [menu, setMenu] = useState(false);
   const [showArch, setShowArch] = useState(false);
+  const [ctx, setCtx] = useState(null); // { x, y, id, label, archived }
   // one entry per running TASK across ALL pipelines (a task may have several
   // live stage runs during auto-advance — collapse to the task)
   const liveTasks = [];
@@ -68,7 +69,7 @@ export function Sidebar({ proj, running, runningTasks, active, onPipe, onNewPipe
         {proj.pipelines.filter((p) => !p.archived).map((p) => {
           const nLive = (p.tasks || []).filter((t) => runningTasks.has(p.id + "/" + t.id)).length;
           return (
-            <button key={p.id} className={"pipe" + (p.id === active ? " on" : "")} onClick={() => onPipe(p.id)}>
+            <button key={p.id} className={"pipe" + (p.id === active ? " on" : "")} onClick={() => onPipe(p.id)} onContextMenu={(e) => { e.preventDefault(); setCtx({ x: e.clientX, y: e.clientY, id: p.id, label: p.label, archived: false }); }}>
               <span className="dot" /> {p.label} <span className="n">{p.tasks.length}</span>
               {nLive > 0 && <span className="run-badge" title={`${nLive} running`}>🔄 {nLive}</span>}
             </button>
@@ -85,7 +86,7 @@ export function Sidebar({ proj, running, runningTasks, active, onPipe, onNewPipe
                 {showArch ? "▾" : "▸"} 📦 Archived <span className="n">{arch.length}</span>
               </button>
               {showArch && arch.map((p) => (
-                <button key={p.id} className={"pipe archived" + (p.id === active ? " on" : "")} onClick={() => onPipe(p.id)}>
+                <button key={p.id} className={"pipe archived" + (p.id === active ? " on" : "")} onClick={() => onPipe(p.id)} onContextMenu={(e) => { e.preventDefault(); setCtx({ x: e.clientX, y: e.clientY, id: p.id, label: p.label, archived: true }); }}>
                   <span className="dot" /> {p.label} <span className="n">{p.tasks.length}</span>
                 </button>
               ))}
@@ -93,6 +94,14 @@ export function Sidebar({ proj, running, runningTasks, active, onPipe, onNewPipe
           );
         })()}
       </div>
+      {ctx && (
+        <div className="proj-menu" style={{ position: "fixed", left: ctx.x, top: ctx.y, zIndex: 999, minWidth: 140 }}
+          onMouseLeave={() => setCtx(null)}>
+          <button className="item" onClick={() => { setCtx(null); onArchive(ctx.id, !ctx.archived); }}>
+            {ctx.archived ? "⇱ Unarchive" : "📦 Archive"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

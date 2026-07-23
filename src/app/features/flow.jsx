@@ -94,8 +94,8 @@ export function PipelineFlow({ dir, proj, pipeline, tools, onClose, onSaved, fla
   const toggleArchive = async () => {
     const r = await api.archivePipeline(dir, { id: pipeline.id, archived: !pipeline.archived });
     if (!r.ok) return flash(r.error);
-    flash(r.archived ? `“${label}” archived — data kept, hidden from the pipeline list` : `“${label}” restored`);
-    onSaved && onSaved();
+    flash(r.archived ? `"${label}" archived — data kept, hidden from the pipeline list` : `"${label}" restored`);
+    if (r.archived) onClose(); else onSaved && onSaved();
   };
 
   return (
