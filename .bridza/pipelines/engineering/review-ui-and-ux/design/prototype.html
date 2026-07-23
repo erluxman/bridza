@@ -81,6 +81,14 @@
   .stage .sname{font-weight:600}
   .stage .gate{font-size:12px;color:var(--txt-3);margin-top:2px}
   .stage .gate b{color:var(--warn);font-weight:600}
+  .prompts{margin-top:8px;display:flex;flex-direction:column;gap:2px}
+  .plabel{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--txt-3);margin:8px 0 2px;display:flex;align-items:center;gap:6px}
+  .plabel .tag{border:1px solid var(--line-2);border-radius:4px;padding:0 5px;font-size:9px}
+  .plabel.sys .tag{color:var(--txt-3)}
+  .plabel.usr .tag{color:var(--accent);border-color:rgba(79,156,242,.4)}
+  .ptext{font-size:12px;line-height:1.55;white-space:pre-wrap;border-left:2px solid var(--line-2);padding-left:10px}
+  .ptext.sys{color:var(--txt-3);opacity:.72;font-style:italic;border-left-color:var(--line)}   /* greyed: the default system prompt */
+  .ptext.usr{color:var(--txt-2);border-left-color:rgba(79,156,242,.45)}
   .flowlegend{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--txt-3);font-size:12px;margin-top:4px}
   .flowlegend .s{background:var(--bg-3);border:1px solid var(--line);border-radius:6px;padding:2px 8px;color:var(--txt-2)}
   .flowlegend .arr{color:var(--txt-3)}
@@ -127,20 +135,39 @@
 
 <script>
 // ---- Model (placeholder data) -------------------------------------------
+// Each stage carries BOTH prompts:
+//   sys  = the flow's default system prompt (fixed instruction, greyed out)
+//   user = the per-stage user prompt (task-specific ask; editable per run)
 const FLOWS = {
   "ui-design":{name:"UI design",stages:[
-    {id:"design-spec",name:"Spec",gate:"reviewed",prompt:"You are a senior engineer. Write spec.md + acceptance.md from the task intent only."},
-    {id:"design",name:"Design",gate:"design approved",prompt:"You are a product designer. Define UX + visual design; also build a self-contained interactive prototype.html."},
+    {id:"design-spec",name:"Spec",gate:"reviewed",
+      sys:"You are a senior engineer. Write spec.md + acceptance.md from the task intent only.",
+      user:"Scope the Tasks UI/UX: what, why, how we'll know it works. Keep it to the smallest spec."},
+    {id:"design",name:"Design",gate:"design approved",
+      sys:"You are a product designer. Define UX + visual design; also build a self-contained interactive prototype.html.",
+      user:"Design the create → manage → hand-off loop. Show every screen and interactive state in the prototype."},
   ]},
   "bugfix":{name:"Bug fix",stages:[
-    {id:"repro",name:"Reproduce",gate:"bug reproduced",prompt:"You are a debugger. Reproduce the bug, capture steps + root cause. Write repro.md."},
-    {id:"fix",name:"Fix",gate:"bug gone, tests pass",prompt:"You are an implementer. Read repro.md, fix root cause with the smallest correct change. Add a regression test."},
-    {id:"fix-review",name:"Review",gate:"approved",prompt:"You are a reviewer. Verify the fix addresses the root cause; check sibling callers. Write review.md."},
+    {id:"repro",name:"Reproduce",gate:"bug reproduced",
+      sys:"You are a debugger. Reproduce the bug, capture steps + root cause. Write repro.md.",
+      user:"Reproduce the reported failure from the description; capture exact steps and the root cause."},
+    {id:"fix",name:"Fix",gate:"bug gone, tests pass",
+      sys:"You are an implementer. Read repro.md, fix root cause with the smallest correct change. Add a regression test.",
+      user:"Apply the smallest correct fix at the shared path; add a regression test that fails without it."},
+    {id:"fix-review",name:"Review",gate:"approved",
+      sys:"You are a reviewer. Verify the fix addresses the root cause; check sibling callers. Write review.md.",
+      user:"Confirm the fix matches repro.md and the regression test fails without it; flag any sibling regressions."},
   ]},
   "feature":{name:"Feature",stages:[
-    {id:"spec",name:"Spec",gate:"reviewed",prompt:"Write the smallest spec: what, why, how we'll know it works."},
-    {id:"build",name:"Build",gate:"tests pass",prompt:"Implement strictly to spec; shortest working diff wins."},
-    {id:"review",name:"Review",gate:"approved",prompt:"Check against acceptance; flag over-engineering."},
+    {id:"spec",name:"Spec",gate:"reviewed",
+      sys:"Write the smallest spec: what, why, how we'll know it works.",
+      user:"Spec this feature from the task intent; list acceptance criteria."},
+    {id:"build",name:"Build",gate:"tests pass",
+      sys:"Implement strictly to spec; shortest working diff wins.",
+      user:"Build to the spec, reusing what exists; run the build/tests and fix failures."},
+    {id:"review",name:"Review",gate:"approved",
+      sys:"Check against acceptance; flag over-engineering.",
+      user:"Verify each acceptance item; name anything to delete or simplify."},
   ]},
 };
 const PIPELINE={id:"engineering",label:"Engineering"};
@@ -177,7 +204,7 @@ function pasteBundle(t){
   L.push(`PR target (base): ${t.base}`,"");
   L.push("## Description",(t.description||"(no description)"),"");
   L.push("## Stages to run (in order)");
-  f.stages.forEach((s,i)=>{L.push("",`### ${i+1}. ${s.name} (${s.id})  [gate: ${s.gate}]`,s.prompt);});
+  f.stages.forEach((s,i)=>{L.push("",`### ${i+1}. ${s.name} (${s.id})  [gate: ${s.gate}]`,`System prompt: ${s.sys}`,`User prompt: ${s.user}`);});
   return L.join("\n");
 }
 
@@ -222,9 +249,14 @@ function renderDetail(t){
           ${f.stages.map((s,i)=>{const cls=i<t.done?"done":(i===t.done?"running":"");return `
             <div class="stage ${cls}">
               <div class="snum">${i<t.done?"✓":i+1}</div>
-              <div><div class="sname">${s.name}</div>
+              <div style="min-width:0"><div class="sname">${s.name}</div>
                 <div class="gate">gate: <b>${esc(s.gate)}</b> · ${cls==="done"?"done":cls==="running"?"running…":"pending"}</div>
-                <div class="gate" style="color:var(--txt-3);margin-top:4px">${esc(s.prompt)}</div>
+                <div class="prompts">
+                  <div class="plabel usr"><span class="tag">USER PROMPT</span> task-specific</div>
+                  <div class="ptext usr">${esc(s.user)}</div>
+                  <div class="plabel sys"><span class="tag">SYSTEM PROMPT</span> default · from the flow</div>
+                  <div class="ptext sys">${esc(s.sys)}</div>
+                </div>
               </div>
             </div>`;}).join("")}
           <div class="flowlegend">Flow: ${f.stages.map(s=>`<span class="s">${s.name}</span>`).join('<span class="arr">→</span>')}</div>

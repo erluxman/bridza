@@ -78,7 +78,7 @@ Traced through `src/app/features/{board,onboarding,task}.jsx`, `src/app/ui.jsx`,
 | `FlowPreview` | "Stage → Stage → Stage" line | derived from flow |
 | `ShareIdChip` | `#ref · pipeline/task`, click-to-copy | new, tiny |
 | `PasteToAgentBtn` | copies `pasteBundle` | `task.jsx` |
-| `StageRow` | name + gate + status | `task.jsx` |
+| `StageRow` | name + gate + status + **both prompts** (user prompt highlighted, default **system prompt greyed** so the full picture is visible) | `task.jsx` |
 | `Kv` | key/value in details card | `task.jsx` |
 
 ## 6. Interaction flow (the loop this design serves)
