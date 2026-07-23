@@ -2,19 +2,19 @@
 
 `bridza/engineering/1when-i-delete-a-pipeline-from-the-left`  ·  pipeline `engineering`
 
-`█████░░░░░░░░░░░`  **1/3** stages  ·  3m 49s tracked  ·  in-progress
+`█████░░░░░░░░░░░`  **1/3** stages  ·  9m 18s tracked  ·  in-progress
 
 ## At a glance
 
 | # | Stage | Status | Time | Output | Runs |
 |--:|-------|--------|------|--------|-----:|
-| 1 | repro | ✅ done | 3m 49s | — | — |
+| 1 | repro | ✅ done | 9m 18s | — | — |
 | 2 | fix | ⏳ idle | — | — | — |
 | 3 | fix-review | ⏳ idle | — | — | — |
 
 ## The story
 
-### 1. repro — ✅ done · 3m 49s
+### 1. repro — ✅ done · 9m 18s
 
 _not run yet_
 
