@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "pipeline": "engineering",
+  "task": "1when-i-delete-a-pipeline-from-the-left",
+  "tracking": {},
+  "flow": "bugfix",
+  "template": "",
+  "stages": [
+    "repro",
+    "fix",
+    "fix-review"
+  ],
+  "status": "in-progress",
+  "finalized": false
+}
