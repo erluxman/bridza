@@ -96,6 +96,56 @@ pipeline "is still visible" and cannot be removed.
 - `server/bridza-store.js:499-509` — `archivePipeline` (works); **no delete counterpart**
 - `src/app/api/client.js:29` — `archivePipeline` only; **no `deletePipeline`**
 
+## Second defect — archiving the *active* pipeline doesn't clear the selection
+
+Even once the buried `📦 Archive` button is found, there is a real state bug:
+archiving the pipeline you are **currently viewing** does not switch you off it.
+
+### Steps
+
+1. Project with two pipelines `A` and `B`. Click `A` in the nav → `activePipe = "A"`.
+2. Open `A`'s Stage flows, click `📦 Archive`.
+3. **Observed:** `A` leaves the main list (good), but the main pane still shows
+   `A` (now with an `⇱ Unarchive` button), and `A` stays the active selection —
+   its `on` highlight sits on the archived row inside the collapsed Archived
+   group. The app never moves to `B`. Closing the flow editor lands you on `A`'s
+   Board again.
+4. **Expected:** after archiving the active pipeline, switch to the first
+   non-archived pipeline (`B`), or a neutral/empty state if none remain — nothing
+   archived should stay selected or on-screen.
+
+Single-pipeline variant: archive the only pipeline → main list empties, but the
+main pane still renders the archived pipeline.
+
+### Root cause — `src/app/App.jsx:52`
+
+```js
+setActivePipe((cur) =>
+  (s.initialized && (!cur || !s.pipelines.some((p) => p.id === cur)))
+    ? (s.pipelines[0] ? s.pipelines[0].id : "")
+    : cur);
+```
+
+The guard only reselects when the current pipeline **no longer exists**.
+Archiving does not remove it from `s.pipelines` — it only sets `archived: true`
+(`server/bridza-store.js:505`). So `some((p) => p.id === cur)` is still `true`,
+the guard is skipped, and `activePipe` stays on the archived pipeline. Then
+`App.jsx:86` resolves `find((p) => p.id === activePipe)` to the archived pipeline,
+so the `!archived` fallback never fires and the main pane keeps rendering it.
+
+Deterministic trace (state after archiving active `A`, `B` present):
+
+```
+state.pipelines = [ {id:"A", archived:true}, {id:"B", archived:false} ]
+activePipe      = "A"
+App.jsx:52  some(p.id==="A") -> true  => guard false => activePipe stays "A"  (want "B")
+App.jsx:86  find(p.id==="A") -> {A, archived:true}   => main pane shows archived pipeline
+```
+
+Fix direction: treat archived as "gone" for selection — reselect the first
+non-archived pipeline when the current one is missing **or** archived; optionally
+have `flow.jsx toggleArchive` (`flow.jsx:94-99`) call `onClose()` after archiving.
+
 ## Suggested fix direction (for the next stage)
 
 Add a remove affordance to the left-nav pipeline row itself — e.g. a hover/⋯
