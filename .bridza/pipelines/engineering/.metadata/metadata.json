@@ -285,8 +285,8 @@
           "id": "repro",
           "name": "Reproduce",
           "hint": "",
-          "tool": "opencode",
-          "systemPrompt": "You are a debugger. Reproduce the reported bug: find the failing path, capture exact steps/inputs and the observed vs expected behavior, and identify the root cause. Write repro.md. Do NOT fix anything yet.",
+          "tool": "claude",
+          "systemPrompt": "You are a debugger and tester. Reproduce the reported bug: find the failing path, capture exact steps/inputs and the observed vs expected behavior, and identify the root cause. Write repro.md. \n",
           "outputs": [
             {
               "name": "repro.md",
@@ -296,7 +296,7 @@
           ],
           "specs": [],
           "shell": [],
-          "gate": "bug reproduced",
+          "gate": "Reproduce Success",
           "auto": false,
           "judge": false
         },
@@ -305,7 +305,7 @@
           "name": "Fix",
           "hint": "",
           "tool": "opencode",
-          "systemPrompt": "You are an implementer. Read repro.md and fix the root cause with the smallest correct change — check every caller of the code you touch and fix at the shared path, not per call site. Add a regression test where feasible.",
+          "systemPrompt": "You are an implementer. Read repro.md and fix the root cause with the smallest correct change , use the skill ponytail to  finalize the change. Check every caller of the code you touch and fix at the shared path, not per call site. Add a regression test where feasible.  ",
           "outputs": [
             {
               "name": "diff",
@@ -324,7 +324,7 @@
           "name": "Review",
           "hint": "",
           "tool": "opencode",
-          "systemPrompt": "You are a reviewer. Verify the fix addresses the root cause in repro.md, check for regressions in sibling callers, and confirm the regression test fails without the fix. Write review.md.",
+          "systemPrompt": "You are a reviewer. Verify the fix addresses the root cause in repro.md, check for regressions in sibling callers, and confirm the regression test fails without the fix. Write review.md.\n\nFor this extensively use ponytail ",
           "outputs": [
             {
               "name": "review.md",
@@ -687,8 +687,8 @@
       "id": "repro",
       "name": "Reproduce",
       "hint": "",
-      "tool": "opencode",
-      "systemPrompt": "You are a debugger. Reproduce the reported bug: find the failing path, capture exact steps/inputs and the observed vs expected behavior, and identify the root cause. Write repro.md. Do NOT fix anything yet.",
+      "tool": "claude",
+      "systemPrompt": "You are a debugger and tester. Reproduce the reported bug: find the failing path, capture exact steps/inputs and the observed vs expected behavior, and identify the root cause. Write repro.md. \n",
       "outputs": [
         {
           "name": "repro.md",
@@ -698,7 +698,7 @@
       ],
       "specs": [],
       "shell": [],
-      "gate": "bug reproduced",
+      "gate": "Reproduce Success",
       "auto": false,
       "judge": false
     },
@@ -707,7 +707,7 @@
       "name": "Fix",
       "hint": "",
       "tool": "opencode",
-      "systemPrompt": "You are an implementer. Read repro.md and fix the root cause with the smallest correct change — check every caller of the code you touch and fix at the shared path, not per call site. Add a regression test where feasible.",
+      "systemPrompt": "You are an implementer. Read repro.md and fix the root cause with the smallest correct change , use the skill ponytail to  finalize the change. Check every caller of the code you touch and fix at the shared path, not per call site. Add a regression test where feasible.  ",
       "outputs": [
         {
           "name": "diff",
@@ -726,7 +726,7 @@
       "name": "Review",
       "hint": "",
       "tool": "opencode",
-      "systemPrompt": "You are a reviewer. Verify the fix addresses the root cause in repro.md, check for regressions in sibling callers, and confirm the regression test fails without the fix. Write review.md.",
+      "systemPrompt": "You are a reviewer. Verify the fix addresses the root cause in repro.md, check for regressions in sibling callers, and confirm the regression test fails without the fix. Write review.md.\n\nFor this extensively use ponytail ",
       "outputs": [
         {
           "name": "review.md",
