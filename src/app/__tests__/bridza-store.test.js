@@ -71,6 +71,26 @@ describe("create pipeline + task", () => {
     expect(fs.existsSync(path.join(root, rel.taskContext("marketing", "task-506")))).toBe(true);
   });
 
+  it("stores a short title + description and a chosen PR-target base", () => {
+    createPipeline(root, MARKETING);
+    const r = createTask(root, { pipeline: "marketing", id: "t-desc", title: "Short title", description: "The long why and what.", base: "main" });
+    expect(r.ok).toBe(true);
+    const meta = JSON.parse(fs.readFileSync(path.join(root, rel.taskMeta("marketing", "t-desc")), "utf8"));
+    expect(meta).toMatchObject({ title: "Short title", description: "The long why and what.", base: "main" });
+    // context.md is seeded from the title + description (the prompt seed)
+    const ctx = fs.readFileSync(path.join(root, rel.taskContext("marketing", "t-desc")), "utf8");
+    expect(ctx).toContain("# Short title");
+    expect(ctx).toContain("The long why and what.");
+  });
+
+  it("falls back to the repo base when the chosen base branch is missing", () => {
+    createPipeline(root, MARKETING);
+    const r = createTask(root, { pipeline: "marketing", id: "t-base", title: "T", base: "nope-not-a-branch" });
+    expect(r.ok).toBe(true);
+    const meta = JSON.parse(fs.readFileSync(path.join(root, rel.taskMeta("marketing", "t-base")), "utf8"));
+    expect(meta.base).toBe("main");
+  });
+
   it("rejects duplicate pipeline / task ids", () => {
     createPipeline(root, MARKETING);
     expect(createPipeline(root, MARKETING).error).toMatch(/already exists/);
@@ -306,11 +326,11 @@ describe("multiple stage flows per pipeline", () => {
     expect(readPlan(root).est).toEqual({ "marketing/t1": 4, "marketing/t2": 2.5 });
     const guide = fs.readFileSync(path.join(root, ".bridza", ".metadata", "creation-guide.md"), "utf8");
     for (const section of ["AND & OR", "Estimate the cost", "Pipeline-level sequence", "The planning contract"]) expect(guide).toContain(section);
-    // old-guide projects self-heal to the current (v3) contract
+    // old-guide projects self-heal to the current (v4) contract
     fs.writeFileSync(path.join(root, ".bridza", ".metadata", "creation-guide.md"), "# old guide\n");
     ensureDataDir(root);
     const healed = fs.readFileSync(path.join(root, ".bridza", ".metadata", "creation-guide.md"), "utf8");
-    expect(healed).toContain("plan-guide-v3");
+    expect(healed).toContain("plan-guide-v4");
     expect(healed).toContain("Worked example");   // the non-confusing reference now ships a concrete example
   });
 

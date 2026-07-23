@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { DATA_DIR, rel, safeRef, pipelineFlows, flattenFlows } from "../core/domain.js";
-import { git, isGitRepo, branchExists, ensureTaskBranch, taskBranchName, removeTaskWorktree, stopRuns } from "./bridza-run.js";
+import { git, isGitRepo, branchExists, ensureTaskBranch, taskBranchName, baseBranchName, removeTaskWorktree, stopRuns } from "./bridza-run.js";
 
 const BIDENT = ["-c", "user.name=bridza", "-c", "user.email=bridza@local"];
 
@@ -80,14 +80,18 @@ Under \`.bridza/pipelines/<pipeline>/<task-id>/\` (task-id: lowercase, a-z0-9 an
 dashes only, max 40 chars):
 
 1. \`metadata.json\` — required:
-   \`{ "v": 1, "id": "<task-id>", "pipeline": "<pipeline>", "title": "<human title>",
-      "type": "<feature|bug|design|subtask|…>", "status": "in-progress",
-      "finalized": false, "stages": [<stage ids from the pipeline's stage flow>],
-      "tracking": {} }\`
+   \`{ "v": 1, "id": "<task-id>", "pipeline": "<pipeline>", "title": "<SHORT human title>",
+      "description": "<what & why — the detail; keeps the title short>",
+      "type": "<feature|bug|design|subtask|…>", "base": "<PR-target branch, e.g. main>",
+      "status": "in-progress", "finalized": false,
+      "stages": [<stage ids from the pipeline's stage flow>], "tracking": {} }\`
+   Keep \`title\` short (a headline); put the detail in \`description\`. \`base\` is the
+   branch the task's PR is created against — \`main\` by default, or another task's
+   already-merged branch for follow-on work (Bridza defaults it if omitted).
    Stage ids come from \`.bridza/pipelines/<pipeline>/.metadata/metadata.json\`.
    Do NOT invent stage ids; reuse the pipeline's flow (or a template's subset).
-2. \`context.md\` — required: the intent. First line \`# <title>\`, then WHAT and
-   WHY, acceptance criteria if known. This is the prompt seed for every stage.
+2. \`context.md\` — required: the intent. First line \`# <title>\`, then the
+   description / WHAT and WHY, acceptance criteria if known. Prompt seed for every stage.
 
 Commit both files. Do not create branches or worktrees — Bridza does that when
 a stage first runs. Do not write a \`ref\` number — Bridza assigns it.
@@ -97,7 +101,7 @@ a stage first runs. Do not write a \`ref\` number — Bridza assigns it.
 Create one task per sub-feature as above (type: "subtask"), each with its own
 context.md. Then record ordering in \`.bridza/plan.json\` under \`deps\`.
 
-## The model in one picture (read this first) <!-- plan-guide-v3 -->
+## The model in one picture (read this first) <!-- plan-guide-v4 -->
 
 The plan board is a NETWORK DIAGRAM. Think of it as:
 - Each TASK is a node.
@@ -188,7 +192,7 @@ export function ensureDataDir(root) {
   // refresh the guide when it predates the plan-board contract (v2 marker)
   const guide = path.join(dir, ".metadata", "creation-guide.md");
   let guideCur = ""; try { guideCur = fs.readFileSync(guide, "utf8"); } catch (e) { /* absent */ }
-  if (!guideCur.includes("plan-guide-v3")) writeText(guide, CREATION_GUIDE);
+  if (!guideCur.includes("plan-guide-v4")) writeText(guide, CREATION_GUIDE);
   // .bridza/.cache holds the live wall-clock store — local, never committed.
   const gi = path.join(dir, ".gitignore");
   if (!fs.existsSync(gi)) writeText(gi, ".cache/\n");
@@ -567,7 +571,7 @@ export function deletePipeline(root, { id }) {
   return { ok: true, id: pid, committed, tasks: taskIds.length };
 }
 
-export function createTask(root, { pipeline, id, title = "", type = "", outputMode = "docs", stages, flow = "", template = "", dependsOn = "", dependsOnAny = [], est = 0, milestone = null }) {
+export function createTask(root, { pipeline, id, title = "", description = "", base = "", type = "", outputMode = "docs", stages, flow = "", template = "", dependsOn = "", dependsOnAny = [], est = 0, milestone = null }) {
   const bad = !pipeline ? "pipeline required" : !id ? "task id required" : null;
   if (bad) return { ok: false, error: bad };
   const pid = safeRef(pipeline), tid = safeRef(id);
@@ -594,9 +598,14 @@ export function createTask(root, { pipeline, id, title = "", type = "", outputMo
     writeJSON(refsFile(root), refsCur);
   }
   const ref = assignRefs(root, [pid + "/" + tid])[pid + "/" + tid];
+  // Base = the branch this task's PR is created against (fork point + merge
+  // target). Default to the repo base (main/master); accept another branch only
+  // if it actually exists — else fall back so we never fork off a phantom.
+  const baseName = base && branchExists(root, base) ? base : baseBranchName(root);
+  const desc = String(description || "").trim();
   writeJSON(path.join(root, metaPath), {
-    v: 1, id: tid, pipeline: pid, title: title || tid, ref, type: type || (tpl ? tpl.id : ""), flow: chosen ? chosen.id : "", template: tpl ? tpl.id : "", outputMode,
-    branch: taskBranchName(pid, tid), stages: stageIds, routing: {},
+    v: 1, id: tid, pipeline: pid, title: title || tid, description: desc, ref, type: type || (tpl ? tpl.id : ""), flow: chosen ? chosen.id : "", template: tpl ? tpl.id : "", outputMode,
+    base: baseName, branch: taskBranchName(pid, tid), stages: stageIds, routing: {},
     status: "in-progress", finalized: false, tracking: {},
   });
   // #17 — dependencies can be auto-wired at creation: dependsOn (string OR
@@ -624,7 +633,7 @@ export function createTask(root, { pipeline, id, title = "", type = "", outputMo
       "",
     ].join("\n");
   }
-  writeText(path.join(root, ctxPath), (title ? "# " + title + "\n\n" : "") + manifest + "Describe the intent of this task.\n");
+  writeText(path.join(root, ctxPath), (title ? "# " + title + "\n\n" : "") + manifest + (desc ? desc + "\n" : "Describe the intent of this task.\n"));
   const msg = [
     `bridza: add task #${ref} "${(title || tid).slice(0, 50)}" (${pid}/${tid})`,
     "",

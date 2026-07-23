@@ -24,7 +24,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { DATA_DIR, CLI_TOOLS, pipelineFlows } from "../core/domain.js";
 import { readProject, createPipeline, savePipeline, archivePipeline, deletePipeline, createTask, deleteTask, saveContext, taskTime, mergeTime, addInbox, promoteInbox, discardInbox, readPlan, savePlan, assignRefs, readPipelineDef } from "./bridza-store.js";
-import { runStage, automateTask, finalizeTask, taskTimeline, commitDiff, branchDiff, workingDiff, openWorktree, toolAvailable, listActiveRuns, stopRuns, blastRadius, reopenStage, retargetTask, setTaskReuse, listModels, termRun, ensureTaskWorktree, recommendPipelines, readTaskFile, saveTaskFile } from "./bridza-run.js";
+import { runStage, automateTask, finalizeTask, taskTimeline, commitDiff, branchDiff, workingDiff, openWorktree, toolAvailable, listActiveRuns, stopRuns, blastRadius, reopenStage, retargetTask, setTaskReuse, listModels, termRun, ensureTaskWorktree, recommendPipelines, readTaskFile, saveTaskFile, listBranches } from "./bridza-run.js";
 
 function resolveDir(raw) {
   if (!raw) return null;
@@ -271,6 +271,10 @@ export async function handleApi(req, res) {
     if (M === "GET" && P === "/api/bridza/branch-diff") {
       if (!root) return void need(), true;
       res.end(JSON.stringify(branchDiff(root, url.searchParams.get("pipeline"), url.searchParams.get("task")))); return true;
+    }
+    if (M === "GET" && P === "/api/bridza/branches") {
+      if (!root) return void need(), true;
+      res.end(JSON.stringify(listBranches(root))); return true;
     }
     if (M === "GET" && P === "/api/bridza/working-diff") {
       if (!root) return void need(), true;

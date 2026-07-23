@@ -49,6 +49,33 @@ export function baseBranchName(root) {
   for (const b of ["main", "master"]) if (branchExists(root, b)) return b;
   return currentBranch(root) || "HEAD";
 }
+// Branch choices for the creation card's "Create PR against" selector: the repo
+// base first (the default), then every other local branch — a follow-on task can
+// target another task's already-merged branch. Bridza in-progress task branches
+// (bridza/*) are excluded — you target what's merged, not open work.
+export function listBranches(root) {
+  const def = baseBranchName(root);
+  let names = [];
+  try {
+    names = git(root, ["for-each-ref", "--format=%(refname:short)", "refs/heads"])
+      .split("\n").map((s) => s.trim()).filter(Boolean);
+  } catch (e) { names = []; }
+  const pick = names.filter((n) => !n.startsWith("bridza/"));
+  if (def && !pick.includes(def)) pick.unshift(def);
+  const branches = pick.sort((a, b) => (a === def ? -1 : b === def ? 1 : a.localeCompare(b)))
+    .map((name) => ({ name, isDefault: name === def }));
+  return { ok: true, default: def, branches };
+}
+// The PR-target branch chosen for a task (the creation card's "Create PR against":
+// main, or a follow-on task's already-merged branch). Read from the task's
+// metadata `base`; fall back to the repo base if unset or the branch is gone.
+export function taskBaseBranch(root, pipeline, task) {
+  try {
+    const m = JSON.parse(readTaskField(root, pipeline, task, rel.taskMeta(pipeline, task)) || "{}");
+    if (m.base && branchExists(root, m.base)) return m.base;
+  } catch (e) { /* no metadata yet — use the repo base */ }
+  return baseBranchName(root);
+}
 
 export function validRef(ref, label = "ref") {
   if (!ref || typeof ref !== "string" || !ref.trim()) return "missing " + label;
@@ -79,7 +106,7 @@ export function ensureTaskBranch(root, pipeline, task) {
   if (!hasCommits(root)) return { ok: false, error: "repo has no commits yet — make an initial commit first" };
   const branch = taskBranchName(pipeline, task);
   try {
-    if (!branchExists(root, branch)) git(root, ["branch", branch, baseBranchName(root)]);
+    if (!branchExists(root, branch)) git(root, ["branch", branch, taskBaseBranch(root, pipeline, task)]);
   } catch (e) {
     return { ok: false, error: "git rejected branch " + branch + ": " + firstLine(e) };
   }
@@ -972,7 +999,7 @@ export function finalizeTask(root, pipeline, task, { style = "squash", into, res
   const branch = taskBranchName(pipeline, task);
   if (!isGitRepo(root)) return { ok: false, error: "not a git repository" };
   if (!branchExists(root, branch)) return { ok: false, error: "task branch does not exist — run a stage first" };
-  const target = into || baseBranchName(root);
+  const target = into || taskBaseBranch(root, pipeline, task);
   if (!branchExists(root, target)) return { ok: false, error: "target branch " + target + " does not exist" };
   const ident = ["-c", "user.name=bridza", "-c", "user.email=bridza@local"];
 

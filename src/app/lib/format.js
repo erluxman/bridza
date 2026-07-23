@@ -32,6 +32,37 @@ export const fitCheckFor = (pipeline, task, stageId) => {
 // the spec block, then the fit check — the system prompt is never touched.
 export const runPrompt = (pipeline, task, def, base) =>
   [withSpecs(base, def.specs), fitCheckFor(pipeline, task, def.id)].filter(Boolean).join("\n\n");
+// A task's stable, shareable id: "#<ref> · <pipeline>/<task>".
+export const shareId = (task) => (task.ref ? "#" + task.ref + " · " : "") + task.pipeline + "/" + task.id;
+// The "Paste to agent" bundle: a self-contained block an agent with the bridza
+// skill can solve from — see .claude/skills/bridza/paste-format.md. Stage prompts
+// + gates are pulled verbatim from the task's flow so the pasted work matches the
+// app's runner.
+export const pasteBundle = (pipeline, task) => {
+  const flows = pipelineFlows(pipeline);
+  const flow = flows.find((f) => f.id === task.flow) || flows[0] || { name: "", stages: [] };
+  const defById = new Map((flow.stages || []).map((s) => [s.id, s]));
+  const stageIds = task.stages && task.stages.length ? task.stages : (flow.stages || []).map((s) => s.id);
+  const stages = stageIds.map((id) => defById.get(id) || { id, name: id });
+  const L = [];
+  L.push(`# Bridza ticket ${task.ref ? "#" + task.ref + " " : ""}· ${task.pipeline}/${task.id}`, "");
+  L.push(`Use the "bridza" skill to solve this ticket.`, "");
+  L.push(`Title: ${task.title || task.id}`);
+  if (task.type) L.push(`Type: ${task.type}`);
+  L.push(`Pipeline: ${pipeline.label} (${task.pipeline})`);
+  L.push(`Flow: ${flow.name} — ${stages.map((s) => s.name || s.id).join(" → ")}`);
+  L.push(`Branch: ${task.branch || "bridza/" + task.pipeline + "/" + task.id}`);
+  L.push(`PR target (base): ${task.base || "main"}`, "");
+  L.push("## Description", (task.description || task.context || "").trim() || "(no description)", "");
+  L.push("## Stages to run (in order)");
+  stages.forEach((s, i) => {
+    L.push("", `### ${i + 1}. ${s.name || s.id} (${s.id})${s.gate ? "  [gate: " + s.gate + "]" : ""}`);
+    if (s.systemPrompt) L.push(s.systemPrompt);
+    const outs = (s.outputs || []).map((o) => o.name).filter(Boolean);
+    if (outs.length) L.push(`Outputs: ${outs.join(", ")}`);
+  });
+  return L.join("\n");
+};
 export const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 export const downloadJSON = (name, obj) => {
   const a = document.createElement("a");

@@ -221,12 +221,24 @@ export function NewPipelineModal({ dir, existing, onClose, onDone, flash }) {
 export function NewTaskModal({ dir, pipeline, onClose, onDone, flash }) {
   const flows = pipelineFlows(pipeline);
   const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
   // one flow → preselected; several → auto-pick the most APPROPRIATE flow from
   // the title (recommendFlow), but let the user override — once they touch the
   // select we stop auto-picking.
   const [flowId, setFlowId] = useState(flows.length === 1 ? flows[0].id : "");
   const [touched, setTouched] = useState(false);
   const [autoPicked, setAutoPicked] = useState(false);
+  // "Create PR against": the branch the task forks from and finalizes into —
+  // main by default, or another task's already-merged branch.
+  const [branches, setBranches] = useState([]);
+  const [baseBranch, setBaseBranch] = useState("");
+  useEffect(() => {
+    api.getBranches(dir).then((r) => {
+      if (!r || !r.ok) return;
+      setBranches(r.branches || []);
+      setBaseBranch(r.default || "");
+    }).catch(() => {});
+  }, [dir]);
   const onTitle = (v) => {
     setTitle(v);
     if (touched || flows.length === 1) return;
@@ -238,12 +250,20 @@ export function NewTaskModal({ dir, pipeline, onClose, onDone, flash }) {
   const create = async () => {
     if (!chosen) return flash("pick a stage flow — every task belongs to exactly one");
     const id = slug(title || "task").slice(0, 40) || "task";
-    const r = await api.createTask(dir, { pipeline: pipeline.id, id, title, flow: flowId });
+    const r = await api.createTask(dir, { pipeline: pipeline.id, id, title, description, base: baseBranch, flow: flowId });
     if (r.ok) onDone(r.id); else flash(r.error);
   };
   return (
     <Modal title={`New task in ${pipeline.label}`} onClose={onClose} onConfirm={create} confirm="Create">
       <Field label="Title"><input className="input" autoFocus value={title} onChange={(e) => onTitle(e.target.value)} placeholder="e.g. Q3 launch microsite" /></Field>
+      <Field label="Description"><textarea className="input" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What & why — the intent, acceptance criteria. Keeps the title short; seeds every stage's prompt." /></Field>
+      {branches.length > 0 && (
+        <Field label="Create PR against">
+          <select className="input" value={baseBranch} onChange={(e) => setBaseBranch(e.target.value)}>
+            {branches.map((b) => <option key={b.name} value={b.name}>{b.name}{b.isDefault ? " (default)" : ""}</option>)}
+          </select>
+        </Field>
+      )}
       {flows.length > 1 && (
         <Field label={autoPicked && !touched ? "Stage flow (auto-picked from the title — change if wrong)" : "Stage flow (required — what kind of work is this?)"}>
           <select className="input" value={flowId} onChange={(e) => { setTouched(true); setAutoPicked(false); setFlowId(e.target.value); }}>
@@ -253,7 +273,7 @@ export function NewTaskModal({ dir, pipeline, onClose, onDone, flash }) {
         </Field>
       )}
       <p className="muted" style={{ fontSize: 12 }}>{chosen
-        ? <>Flow <b>{chosen.name}</b>: {(chosen.stages || []).map((s) => s.name).join(" → ")}. Gets a #ref and branch <code>bridza/{pipeline.id}/…</code>.</>
+        ? <>Flow <b>{chosen.name}</b>: {(chosen.stages || []).map((s) => s.name).join(" → ")}. Gets a #ref and branch <code>bridza/{pipeline.id}/…</code>{baseBranch ? <> off <code>{baseBranch}</code> (its PR target)</> : null}.</>
         : <>Pick the flow this task constitutes. Don't sweat a borderline call — at implementation time the flow's ⚖ judge stage re-checks the fit (with the research/requirements in hand) and flags a mis-filed task.</>}</p>
     </Modal>
   );

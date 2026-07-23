@@ -4,7 +4,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import * as api from "../api/client.js";
 import { pipelineFlows, specLabel } from "../../../core/domain.js";
-import { slug, runPrompt, fmt, workFiles, base, ago } from "../lib/format.js";
+import { slug, runPrompt, fmt, workFiles, base, ago, pasteBundle, shareId } from "../lib/format.js";
 import { buildStageRecords, lastRunTool } from "../lib/record.js";
 import { InspectorView, CanvasView, ChatView, StageRunner } from "./views.jsx";
 import { Hamburger, ColGrip, useColWidth, Kv } from "../ui.jsx";
@@ -235,7 +235,7 @@ export function TaskDetail({ dir, proj, pipeline, task, tools, runningStages, on
         <div className="row">
           <Hamburger collapsed={collapsed} onExpandSide={onExpandSide} />
           <button className="btn ghost" onClick={onBack}>← {pipeline.label}</button>
-          <h1 style={{ marginLeft: 6 }}>{task.ref ? <span className="tref">#{task.ref}</span> : null}{task.title}</h1>
+          <h1 style={{ marginLeft: 6 }} title={task.description || task.title}>{task.ref ? <span className="tref">#{task.ref}</span> : null}{task.title}</h1>
         </div>
         <div className="row">
           <div className="seg" title="How to view this task's stages. Stages: the classic runner. Inspector / Canvas / Chat: read & audit what each stage did. Terminal: a real shell in this task's worktree.">
@@ -252,6 +252,11 @@ export function TaskDetail({ dir, proj, pipeline, task, tools, runningStages, on
               onChange();
             }} title="Kill this task's live run(s) — the stop is recorded on the timeline">⏹ Stop</button>
           )}
+          <button className="btn" onClick={async () => {
+            const bundle = pasteBundle(pipeline, task);
+            try { await navigator.clipboard.writeText(bundle); flash(`copied ${shareId(task)} — paste into an agent`, 4000); }
+            catch (e) { flash("clipboard blocked — copy manually", 4000); }
+          }} title={`Copy this ticket (${shareId(task)}) as a self-contained bundle an AI agent can solve with the bridza skill`}>⎘ Paste to agent</button>
           <button className="btn" onClick={openVscode} title="Open this task's branch worktree in a new VS Code window"><span style={{ color: "var(--accent)" }}>⧉</span> Open in VS Code</button>
           <label className="switch" title="Auto-advance: AI runs each remaining stage once the previous one finishes (keeps going in the background)">
             <input type="checkbox" checked={automating} disabled={automating || task.finalized} onChange={(e) => e.target.checked && automate()} />
@@ -324,6 +329,8 @@ export function TaskDetail({ dir, proj, pipeline, task, tools, runningStages, on
             {task.ref && <Kv k="Ref" v={<span className="mono">#{task.ref}</span>} />}
             <Kv k="Status" v={task.finalized ? "finalized" : task.status} />
             <Kv k="Branch" v={<span className="mono" style={{ fontSize: 11 }}>{task.branch}</span>} />
+            <Kv k="PR base" v={<span className="mono" style={{ fontSize: 11 }}>{task.base || "main"}</span>} />
+            {task.description && <p className="muted" style={{ fontSize: 12, margin: "8px 0 0", whiteSpace: "pre-wrap" }}>{task.description}</p>}
             <div className="kv"><span>Type</span>
               <input className="input" style={{ height: 26, fontSize: 12, width: 130, textAlign: "right" }} defaultValue={task.type || ""} placeholder="—" disabled={task.finalized}
                 onBlur={async (e) => { const v = e.target.value.trim(); if (v === (task.type || "")) return; const r = await api.retargetTask(dir, { pipeline: pipeline.id, task: task.id, type: v }); if (r.ok) onChange(); else flash(r.error); }} />
