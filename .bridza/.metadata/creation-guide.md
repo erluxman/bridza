@@ -10,14 +10,18 @@ Under `.bridza/pipelines/<pipeline>/<task-id>/` (task-id: lowercase, a-z0-9 and
 dashes only, max 40 chars):
 
 1. `metadata.json` — required:
-   `{ "v": 1, "id": "<task-id>", "pipeline": "<pipeline>", "title": "<human title>",
-      "type": "<feature|bug|design|subtask|…>", "status": "in-progress",
-      "finalized": false, "stages": [<stage ids from the pipeline's stage flow>],
-      "tracking": {} }`
+   `{ "v": 1, "id": "<task-id>", "pipeline": "<pipeline>", "title": "<SHORT human title>",
+      "description": "<what & why — the detail; keeps the title short>",
+      "type": "<feature|bug|design|subtask|…>", "base": "<PR-target branch, e.g. main>",
+      "status": "in-progress", "finalized": false,
+      "stages": [<stage ids from the pipeline's stage flow>], "tracking": {} }`
+   Keep `title` short (a headline); put the detail in `description`. `base` is the
+   branch the task's PR is created against — `main` by default, or another task's
+   already-merged branch for follow-on work (Bridza defaults it if omitted).
    Stage ids come from `.bridza/pipelines/<pipeline>/.metadata/metadata.json`.
    Do NOT invent stage ids; reuse the pipeline's flow (or a template's subset).
-2. `context.md` — required: the intent. First line `# <title>`, then WHAT and
-   WHY, acceptance criteria if known. This is the prompt seed for every stage.
+2. `context.md` — required: the intent. First line `# <title>`, then the
+   description / WHAT and WHY, acceptance criteria if known. Prompt seed for every stage.
 
 Commit both files. Do not create branches or worktrees — Bridza does that when
 a stage first runs. Do not write a `ref` number — Bridza assigns it.
@@ -27,7 +31,7 @@ a stage first runs. Do not write a `ref` number — Bridza assigns it.
 Create one task per sub-feature as above (type: "subtask"), each with its own
 context.md. Then record ordering in `.bridza/plan.json` under `deps`.
 
-## The model in one picture (read this first) <!-- plan-guide-v3 -->
+## The model in one picture (read this first) <!-- plan-guide-v4 -->
 
 The plan board is a NETWORK DIAGRAM. Think of it as:
 - Each TASK is a node.
