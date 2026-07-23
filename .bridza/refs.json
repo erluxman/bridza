@@ -1,7 +1,9 @@
 {
   "v": 1,
-  "next": 2,
-  "refs": {},
+  "next": 3,
+  "refs": {
+    "engineering/1when-i-delete-a-pipeline-from-the-left": 2
+  },
   "deleted": [
     "engineering/when-i-delete-a-pipeline-from-the-left-n"
   ]
