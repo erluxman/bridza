@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bridza — Tasks UI/UX prototype (#4)</title>
+<style>
+  :root{
+    --bg:#0d0f12;--bg-1:#14171c;--bg-2:#1b1f26;--bg-3:#232832;
+    --line:#2b313c;--line-2:#363d4a;--txt:#e6e9ef;--txt-2:#aab2c0;--txt-3:#6c7686;
+    --accent:#4f9cf2;--accent-2:#1f9d6b;--warn:#e0a548;--danger:#e0625f;
+    --green:#4ade80;--radius:10px;
+    --mono:"JetBrains Mono",ui-monospace,monospace;
+    --sans:"Plus Jakarta Sans","Instrument Sans",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--sans);font-size:14px;line-height:1.5}
+  .app{display:grid;grid-template-columns:240px 1fr;height:100vh}
+  /* Rail */
+  .rail{background:var(--bg-1);border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:4px}
+  .brand{font-weight:700;font-size:16px;padding:6px 10px 14px;letter-spacing:.3px}
+  .brand span{color:var(--accent)}
+  .rail h4{color:var(--txt-3);font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin:14px 10px 6px}
+  .pipe{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--txt-2)}
+  .pipe:hover{background:var(--bg-2)}
+  .pipe.active{background:var(--bg-3);color:var(--txt)}
+  .pipe .dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+  .pipe.mk .dot{background:var(--warn)}
+  .rail .foot{margin-top:auto;color:var(--txt-3);font-size:11px;padding:10px;border-top:1px solid var(--line)}
+  /* Main */
+  .main{overflow:auto}
+  .topbar{position:sticky;top:0;background:linear-gradient(var(--bg),rgba(13,15,18,.9));backdrop-filter:blur(4px);
+    display:flex;align-items:center;gap:12px;padding:16px 24px;border-bottom:1px solid var(--line);z-index:5}
+  .topbar h1{font-size:18px;margin:0;display:flex;align-items:center;gap:8px;min-width:0}
+  .topbar h1 .ttl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52ch}
+  .grow{flex:1}
+  .content{padding:24px}
+  /* Buttons */
+  .btn{font-family:inherit;font-size:13px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--txt);
+    padding:7px 12px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .btn:hover{border-color:var(--accent);background:var(--bg-3)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#08111c;font-weight:600}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.ghost{background:transparent}
+  .btn.sm{padding:4px 9px;font-size:12px}
+  /* Board */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+  .card{background:var(--bg-1);border:1px solid var(--line);border-radius:var(--radius);padding:14px;cursor:pointer;transition:.12s}
+  .card:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .card .row1{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .ref{font-family:var(--mono);font-size:11px;color:var(--accent);background:rgba(79,156,242,.12);padding:1px 6px;border-radius:5px}
+  .card .title{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card .desc{color:var(--txt-3);font-size:12px;margin:2px 0 10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .pill{font-size:11px;padding:2px 8px;border-radius:20px;border:1px solid var(--line-2);color:var(--txt-2)}
+  .pill.flow{border-color:rgba(79,156,242,.4);color:var(--accent)}
+  .bar{height:5px;background:var(--bg-3);border-radius:4px;overflow:hidden;margin:10px 0 8px}
+  .bar>i{display:block;height:100%;background:var(--green)}
+  .meta{display:flex;align-items:center;gap:8px;color:var(--txt-3);font-size:11px}
+  .status{margin-left:auto;text-transform:capitalize}
+  /* Detail */
+  .cols{display:grid;grid-template-columns:1fr 320px;gap:20px}
+  .panel{background:var(--bg-1);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  .panel h3{margin:0 0 12px;font-size:13px;color:var(--txt-2);text-transform:uppercase;letter-spacing:.06em}
+  .kv{display:flex;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px}
+  .kv:last-child{border-bottom:0}
+  .kv .k{color:var(--txt-3);width:96px;flex:none}
+  .kv .v{color:var(--txt);word-break:break-word}
+  .mono{font-family:var(--mono);font-size:12px}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:12px;background:var(--bg-3);
+    border:1px solid var(--line-2);border-radius:6px;padding:3px 8px;cursor:pointer;color:var(--txt-2)}
+  .chip:hover{border-color:var(--accent);color:var(--txt)}
+  .descbox{color:var(--txt-2);white-space:pre-wrap;font-size:13px;line-height:1.6}
+  /* Stages */
+  .stage{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .stage:last-child{border-bottom:0}
+  .snum{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none;
+    border:1px solid var(--line-2);color:var(--txt-3)}
+  .stage.done .snum{background:rgba(74,222,128,.15);border-color:var(--green);color:var(--green)}
+  .stage.running .snum{border-color:var(--accent);color:var(--accent);animation:pulse 1.4s infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 4px rgba(79,156,242,.15)}}
+  .stage .sname{font-weight:600}
+  .stage .gate{font-size:12px;color:var(--txt-3);margin-top:2px}
+  .stage .gate b{color:var(--warn);font-weight:600}
+  .flowlegend{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--txt-3);font-size:12px;margin-top:4px}
+  .flowlegend .s{background:var(--bg-3);border:1px solid var(--line);border-radius:6px;padding:2px 8px;color:var(--txt-2)}
+  .flowlegend .arr{color:var(--txt-3)}
+  /* Modal */
+  .modal-bg{position:fixed;inset:0;background:rgba(4,6,10,.62);display:grid;place-items:center;z-index:50}
+  .modal{width:min(520px,92vw);background:var(--bg-1);border:1px solid var(--line-2);border-radius:14px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  .modal h2{margin:0 0 16px;font-size:17px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12px;color:var(--txt-3);margin-bottom:6px}
+  .input{width:100%;font-family:inherit;font-size:14px;background:var(--bg-2);border:1px solid var(--line-2);
+    color:var(--txt);border-radius:8px;padding:9px 11px}
+  .input:focus{outline:none;border-color:var(--accent)}
+  textarea.input{resize:vertical;min-height:74px}
+  select.input{cursor:pointer}
+  .hint{font-size:12px;color:var(--txt-3);margin-top:8px}
+  .hint code{font-family:var(--mono);background:var(--bg-3);padding:1px 5px;border-radius:4px;color:var(--accent)}
+  .spread{display:flex;justify-content:space-between;margin-top:18px}
+  .badge{font-size:11px;color:var(--accent-2)}
+  /* Toast */
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;
+    background:var(--bg-3);border:1px solid var(--accent);color:var(--txt);padding:10px 16px;border-radius:10px;
+    font-size:13px;transition:.2s;z-index:60;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .note{font-size:12px;color:var(--txt-3);margin:0 0 16px;padding:8px 12px;background:var(--bg-1);border:1px dashed var(--line-2);border-radius:8px}
+  pre.bundle{white-space:pre-wrap;font-family:var(--mono);font-size:11px;line-height:1.55;color:var(--txt-2);
+    background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;max-height:230px;overflow:auto;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="brand">bri<span>dza</span></div>
+    <h4>Pipelines</h4>
+    <div class="pipe active"><span class="dot"></span> Engineering</div>
+    <div class="pipe mk"><span class="dot"></span> Marketing</div>
+    <div class="pipe"><span class="dot" style="background:var(--txt-3)"></span> Research</div>
+    <div class="foot">Bridza is the control plane.<br/>You specify &amp; dispatch — agents execute.</div>
+  </aside>
+
+  <main class="main" id="main"></main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ---- Model (placeholder data) -------------------------------------------
+const FLOWS = {
+  "ui-design":{name:"UI design",stages:[
+    {id:"design-spec",name:"Spec",gate:"reviewed",prompt:"You are a senior engineer. Write spec.md + acceptance.md from the task intent only."},
+    {id:"design",name:"Design",gate:"design approved",prompt:"You are a product designer. Define UX + visual design; also build a self-contained interactive prototype.html."},
+  ]},
+  "bugfix":{name:"Bug fix",stages:[
+    {id:"repro",name:"Reproduce",gate:"bug reproduced",prompt:"You are a debugger. Reproduce the bug, capture steps + root cause. Write repro.md."},
+    {id:"fix",name:"Fix",gate:"bug gone, tests pass",prompt:"You are an implementer. Read repro.md, fix root cause with the smallest correct change. Add a regression test."},
+    {id:"fix-review",name:"Review",gate:"approved",prompt:"You are a reviewer. Verify the fix addresses the root cause; check sibling callers. Write review.md."},
+  ]},
+  "feature":{name:"Feature",stages:[
+    {id:"spec",name:"Spec",gate:"reviewed",prompt:"Write the smallest spec: what, why, how we'll know it works."},
+    {id:"build",name:"Build",gate:"tests pass",prompt:"Implement strictly to spec; shortest working diff wins."},
+    {id:"review",name:"Review",gate:"approved",prompt:"Check against acceptance; flag over-engineering."},
+  ]},
+};
+const PIPELINE={id:"engineering",label:"Engineering"};
+const state={base:"ux-revamp",branches:["ux-revamp","main","engineering/api-schema (merged)"],view:"board",openId:null,nextRef:5};
+const tasks=[
+  {ref:4,id:"review-ui-and-ux",title:"Review UI and UX",flow:"ui-design",base:"ux-revamp",
+   description:"Look into the new way we deal with Tasks in Bridza: create tasks + details, manage flows, tests and passing conditions. AI agents drive the work from the pipeline Bridza provides.",
+   done:1,status:"in-progress"},
+  {ref:3,id:"fix-dialog-popping-on-description-expans",title:"Fix Dialog popping on description expansion",flow:"bugfix",base:"main",
+   description:"The New Task dialog closed on any backdrop click — selecting text in the description and releasing outside dismissed it. Close only on Cancel or Create.",
+   done:3,status:"done"},
+  {ref:2,id:"paste-to-agent-bundle",title:"Paste-to-agent bundle + shareable id",flow:"feature",base:"main",
+   description:"Each task gets a stable id (#ref · pipeline/task) and a one-click bundle carrying issue, type, pipeline, flow, base, and the ordered stages with prompts + gates.",
+   done:3,status:"done"},
+];
+
+// ---- Helpers ------------------------------------------------------------
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const shareId=t=>`#${t.ref} · ${PIPELINE.id}/${t.id}`;
+const flowOf=t=>FLOWS[t.flow]||{name:t.flow,stages:[]};
+function toast(msg){const el=$("#toast");el.textContent=msg;el.classList.add("show");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("show"),2200);}
+function copy(text,msg){navigator.clipboard&&navigator.clipboard.writeText(text).then(()=>toast(msg),()=>toast("clipboard blocked — select the text below"));}
+
+function pasteBundle(t){
+  const f=flowOf(t);
+  const L=[];
+  L.push(`# Bridza ticket #${t.ref} · ${PIPELINE.id}/${t.id}`,"");
+  L.push(`Use the "bridza" skill to solve this ticket.`,"");
+  L.push(`Title: ${t.title}`);
+  L.push(`Pipeline: ${PIPELINE.label} (${PIPELINE.id})`);
+  L.push(`Flow: ${f.name} — ${f.stages.map(s=>s.name).join(" → ")}`);
+  L.push(`Branch: bridza/${PIPELINE.id}/${t.id}`);
+  L.push(`PR target (base): ${t.base}`,"");
+  L.push("## Description",(t.description||"(no description)"),"");
+  L.push("## Stages to run (in order)");
+  f.stages.forEach((s,i)=>{L.push("",`### ${i+1}. ${s.name} (${s.id})  [gate: ${s.gate}]`,s.prompt);});
+  return L.join("\n");
+}
+
+// ---- Views --------------------------------------------------------------
+function render(){ state.view==="board"?renderBoard():renderDetail(tasks.find(t=>t.id===state.openId)); }
+
+function renderBoard(){
+  $("#main").innerHTML=`
+    <div class="topbar"><h1>Engineering</h1><div class="grow"></div>
+      <button class="btn primary" id="new">＋ New task</button></div>
+    <div class="content">
+      <p class="note">Bridza board — the human's view. Create a task, then hand it to an AI agent with <b>⎘ Paste to agent</b>. Click a card to open it.</p>
+      <div class="grid" id="grid">
+      ${tasks.map(t=>{const f=flowOf(t);const pct=Math.round(t.done/f.stages.length*100);return `
+        <div class="card" data-id="${t.id}">
+          <div class="row1"><span class="ref">#${t.ref}</span><span class="title">${esc(t.title)}</span></div>
+          <div class="desc">${esc(t.description)}</div>
+          <span class="pill flow">${f.name}</span>
+          <div class="bar"><i style="width:${pct}%"></i></div>
+          <div class="meta"><span>${t.done}/${f.stages.length} stages</span><span>·</span><span>base ${esc(t.base)}</span><span class="status">${t.status}</span></div>
+        </div>`;}).join("")}
+      </div>
+    </div>`;
+  $("#new").onclick=openModal;
+  $("#grid").querySelectorAll(".card").forEach(c=>c.onclick=()=>{state.openId=c.dataset.id;state.view="detail";render();});
+}
+
+function renderDetail(t){
+  const f=flowOf(t);
+  $("#main").innerHTML=`
+    <div class="topbar">
+      <button class="btn ghost" id="back">← Engineering</button>
+      <h1><span class="ref">#${t.ref}</span> <span class="ttl" title="${esc(t.title)}">${esc(t.title)}</span></h1>
+      <div class="grow"></div>
+      <button class="btn" id="paste" title="Copy a self-contained bundle an AI agent can solve with the bridza skill">⎘ Paste to agent</button>
+      <button class="btn ghost">⧉ Open in VS Code</button>
+    </div>
+    <div class="content">
+      <div class="cols">
+        <div class="panel">
+          <h3>Stages · ${f.name}</h3>
+          ${f.stages.map((s,i)=>{const cls=i<t.done?"done":(i===t.done?"running":"");return `
+            <div class="stage ${cls}">
+              <div class="snum">${i<t.done?"✓":i+1}</div>
+              <div><div class="sname">${s.name}</div>
+                <div class="gate">gate: <b>${esc(s.gate)}</b> · ${cls==="done"?"done":cls==="running"?"running…":"pending"}</div>
+                <div class="gate" style="color:var(--txt-3);margin-top:4px">${esc(s.prompt)}</div>
+              </div>
+            </div>`;}).join("")}
+          <div class="flowlegend">Flow: ${f.stages.map(s=>`<span class="s">${s.name}</span>`).join('<span class="arr">→</span>')}</div>
+        </div>
+        <div class="panel">
+          <h3>Details</h3>
+          <div class="kv"><span class="k">Share id</span><span class="v"><span class="chip" id="chip">⎘ ${shareId(t)}</span></span></div>
+          <div class="kv"><span class="k">Flow</span><span class="v">${f.name}</span></div>
+          <div class="kv"><span class="k">Branch</span><span class="v mono">bridza/${PIPELINE.id}/${t.id}</span></div>
+          <div class="kv"><span class="k">PR base</span><span class="v mono">${esc(t.base)}</span></div>
+          <div class="kv"><span class="k">Status</span><span class="v" style="text-transform:capitalize">${t.status}</span></div>
+          <div style="margin-top:14px"><div class="k" style="color:var(--txt-3);font-size:12px;margin-bottom:6px">Description</div>
+            <div class="descbox">${esc(t.description)}</div></div>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:20px">
+        <h3>⎘ Paste-to-agent bundle (preview)</h3>
+        <p class="hint">This exact text is copied to your clipboard — paste it into any agent that has the <code>bridza</code> skill.</p>
+        <pre class="bundle" id="bundle">${esc(pasteBundle(t))}</pre>
+      </div>
+    </div>`;
+  $("#back").onclick=()=>{state.view="board";render();};
+  $("#paste").onclick=()=>copy(pasteBundle(t),`copied ${shareId(t)} — paste into an agent`);
+  $("#chip").onclick=()=>copy(shareId(t),`copied ${shareId(t)}`);
+}
+
+// ---- New Task modal (inert backdrop: closes only on Cancel/Create) -------
+function openModal(){
+  const flowKeys=Object.keys(FLOWS);
+  const wrap=document.createElement("div");wrap.className="modal-bg";wrap.id="modalbg";
+  wrap.innerHTML=`
+    <div class="modal">
+      <h2>New task in Engineering</h2>
+      <div class="field"><label>Title</label>
+        <input class="input" id="m-title" autofocus placeholder="e.g. Fix login crash on empty form"/></div>
+      <div class="field"><label>Description</label>
+        <textarea class="input" id="m-desc" placeholder="What &amp; why — the intent, acceptance criteria. Keeps the title short; seeds every stage's prompt."></textarea></div>
+      <div class="field"><label>Base branch</label>
+        <select class="input" id="m-base">${state.branches.map((b,i)=>`<option ${i===0?"selected":""}>${esc(b)}</option>`).join("")}</select></div>
+      <div class="field"><label id="m-flabel">Stage flow (auto-picked from the title — change if wrong)</label>
+        <select class="input" id="m-flow">${flowKeys.map(k=>`<option value="${k}">${FLOWS[k].name} — ${FLOWS[k].stages.map(s=>s.name).join(" → ")}</option>`).join("")}</select></div>
+      <p class="hint" id="m-hint"></p>
+      <div class="spread">
+        <button class="btn ghost" id="m-cancel">Cancel</button>
+        <button class="btn primary" id="m-create">Create</button>
+      </div>
+    </div>`;
+  document.body.appendChild(wrap);
+  // NOTE: no backdrop click-to-close — clicking outside / selecting text keeps it open (fixes F1/A4).
+  const title=$("#m-title"),flow=$("#m-flow"),hint=$("#m-hint"),flabel=$("#m-flabel");
+  let touched=false;
+  function guess(v){const s=v.toLowerCase();if(/bug|fix|crash|broken|error/.test(s))return"bugfix";if(/design|ux|ui|review|look/.test(s))return"ui-design";if(/add|build|feature|implement/.test(s))return"feature";return"";}
+  function syncHint(){const f=FLOWS[flow.value];hint.innerHTML=`Flow <b>${f.name}</b>: ${f.stages.map(s=>s.name).join(" → ")}. Gets a #ref and branch <code>bridza/engineering/…</code>, forked from &amp; PR'd against <code>${esc($("#m-base").value)}</code>.`;}
+  title.oninput=()=>{if(touched)return;const g=guess(title.value);if(g){flow.value=g;flabel.textContent="Stage flow (auto-picked from the title — change if wrong)";}syncHint();};
+  flow.onchange=()=>{touched=true;flabel.textContent="Stage flow (required — what kind of work is this?)";syncHint();};
+  $("#m-base").onchange=syncHint;
+  syncHint();
+  $("#m-cancel").onclick=()=>wrap.remove();
+  $("#m-create").onclick=()=>{
+    const ttl=title.value.trim();
+    if(!ttl){toast("give the task a title");return;}
+    const slug=ttl.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||"task";
+    tasks.unshift({ref:state.nextRef++,id:slug,title:ttl,description:$("#m-desc").value.trim(),
+      base:$("#m-base").value,flow:flow.value||"feature",done:0,status:"in-progress"});
+    wrap.remove();
+    state.openId=slug;state.view="detail";render();
+    toast("task created");
+  };
+  setTimeout(()=>title.focus(),0);
+}
+
+render();
+</script>
+</body>
+</html>
