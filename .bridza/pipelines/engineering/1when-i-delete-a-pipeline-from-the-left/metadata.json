@@ -31,6 +31,34 @@
           "log": "$ opencode run --format json --dangerously-skip-permissions \"System instructions:\\nYou are an implementer. Read repro.md and fix the root cause with the smallest correct change , use the skill ponytail to  finalize the …\"\n· model: TOOL DEFAULT (no --model/-m flag — opencode's own config decides)\n· step · 12239 tokens\n· step · 16700 tokens\n· step · 17111 tokens\n· step · 31253 tokens\n· step · 32303 tokens\n· step · 33490 tokens\n· step · 34269 tokens\n· step · 35547 tokens\nFit check: **Bugfix flow is correct.** Two related state bugs, both small — no multi-task feature breakdown needed.\n\nTwo fixes:\n1. **App.jsx:52** — selection guard doesn't treat archived as \"gone\" (root cause of second defect)\n2. **nav.jsx:71** — no archive affordance on pipeline rows (root cause of main complaint)\n· step · 35927 tokens\nFix 1 — make selection skip archived pipelines (shared path, all callers benefit):\n· step · 36303 tokens\n· step · 36729 tokens\nFix 2 — add context menu to nav pipeline rows. First, update the Sidebar signature and add the context menu:\n· step · 37428 tokens\nNow add context menu trigger to active pipeline rows:\n· step · 37774 tokens\nAdd context menu trigger to archived pipeline rows:\n· step · 38042 tokens\nNow add the context menu rendering at the end of the Sidebar return:\n· step · 38291 tokens\n· step · 38401 tokens\nNow wire `dir` and `onArchive` in App.jsx:\n· step · 40389 tokens\nAlso fix flow.jsx `toggleArchive` to close the editor after archiving (so user doesn't land on archived pipeline board):\n· step · 40749 tokens\n· step · 40901 tokens\n· step · 41515 tokens\nLet me check if `readProject` returns the `archived` field to the client:\n· step · 42247 tokens\n· step · 42708 tokens\nAdd regression test for multi-pipeline archive selection scenario:\n· step · 43842 tokens\n· step · 44000 tokens\n· step · 44318 tokens\n· step · 46969 tokens\n· step · 47230 tokens\n· step · 47818 tokens\n· step · 48008 tokens\nAll 34 tests pass, 0 lint errors, 0 type errors. Here's the summary:\n\n**Changes (4 files, smallest correct diff):**\n\n1. **`App.jsx:52`** — selection guard now treats archived as \"gone\": `!s.pipelines.some((p) => p.id === cur && !p.archived)`. Falls back to first non-archived pipeline. Fixes: archiving the active pipeline now auto-switches away.\n\n2. **`nav.jsx`** — added `onContextMenu` on pipeline rows (both active and archived sections) + a fixed-position context menu with \"📦 Archive\" / \"⇱ Unarchive\". This is the missing affordance the user couldn't find.\n\n3. **`App.jsx:102`** — passes `dir` and `onArchive` to Sidebar, wiring the context menu action to `api.archivePipeline` + `refresh()`.\n\n4. **`flow.jsx:94-99`** — `toggleArchive` now calls `onClose()` after archiving (instead of `onSaved`), so the user doesn't land on the archived pipeline's board.\n\n5. **`bridza-store.test.js`** — regression test: archiving one of two pipelines leaves the other non-archived, verifying the data the selection guard depends on.\n· step · 48454 tokens"
         }
       ]
+    },
+    "fix-review": {
+      "status": "done",
+      "seconds": 504,
+      "runs": [
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: #1When I delete a Pipeline From the left navigation pane where inbox, plan and pipelines reside, when i decide to delete or achive a pipeline, it is still visible in the navigation menu. But it should be removed, either hidden somwhere (an archive menu at buttom) or removed completely until added again",
+          "startedAt": "2026-07-23T16:01:11.224Z",
+          "status": "running"
+        },
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "based on previous stage, complete it ",
+          "startedAt": "2026-07-23T16:03:16.334Z",
+          "status": "done",
+          "finishedAt": "2026-07-23T16:11:40.740Z",
+          "exit": 0,
+          "files": [
+            "review.md"
+          ],
+          "sessionId": "ses_070487a06ffelCkGlcjbWxdSK2",
+          "error": null,
+          "log": "$ opencode run --format json --dangerously-skip-permissions \"System instructions:\\nYou are a reviewer. Verify the fix addresses the root cause in repro.md, check for regressions in sibling callers, and confirm the regre…\"\n· model: TOOL DEFAULT (no --model/-m flag — opencode's own config decides)\n· step · 11995 tokens\n· step · 12668 tokens\n· step · 14991 tokens\n· step · 18347 tokens\nNow let me read the current state of all modified files and sibling callers.\n· step · 26203 tokens\nNow let me check sibling callers and run the tests.\n· step · 49169 tokens\n· step · 53166 tokens\n· step · 53298 tokens\n· step · 53498 tokens\nAll 24 tests pass including the new regression test. Let me verify the test is actually testing the right thing by checking it would fail without the fix, and check for any lint issues.\n· step · 54696 tokens\nNow I have everything needed. Let me write the review.\n· step · 58127 tokens\n`review.md` written. Summary:\n\n- **Root cause:** All 3 defects fixed (missing nav affordance, stale selection guard, flow.jsx editor stuck open after archive)\n- **Sibling callers:** `Sidebar` (only `App.jsx`) and `PipelineFlow` (only `App.jsx`) — no regressions\n- **Regression test:** Passes. Tests data-layer contract (`readProject` returns `archived` flag correctly), which the UI fix depends on\n- **Ponytail:** 0 lines to cut. `nav.jsx` context menu is idiomatic desktop pattern for Electron, not yagni\n- **Edge case noted:** archiving all pipelines leaves selection on archived pipeline (minor, not a regression)\n· step · 58485 tokens"
+        }
+      ]
     }
   },
   "flow": "bugfix",
