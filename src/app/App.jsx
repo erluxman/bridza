@@ -49,7 +49,7 @@ export default function App() {
       const s = await api.getState(d);
       if (seq !== refreshSeq.current) return;   // superseded by a newer refresh
       setProj(s);
-      setActivePipe((cur) => (s.initialized && (!cur || !s.pipelines.some((p) => p.id === cur))) ? (s.pipelines[0] ? s.pipelines[0].id : "") : cur);
+      setActivePipe((cur) => (s.initialized && (!cur || !s.pipelines.some((p) => p.id === cur && !p.archived))) ? (s.pipelines.find((p) => !p.archived) || s.pipelines[0] || { id: "" }).id : cur);
     } finally { if (seq === refreshSeq.current) refreshBusy.current = false; }
   }, [dir]);
 
@@ -95,11 +95,12 @@ export default function App() {
   return (
     <div className={"app" + (sideCollapsed ? " side-collapsed" : "")} style={sideCollapsed ? undefined : { gridTemplateColumns: `${sideW}px 1fr`, position: "relative" }}>
       {!sideCollapsed && (
-        <Sidebar proj={proj} running={running} runningTasks={runningTasks} active={activePipe} onPipe={(id) => { setActivePipe(id); setActiveTask(""); setFlowOpen(false); setInboxOpen(false); setPlanOpen(false); }}
+        <Sidebar dir={dir} proj={proj} running={running} runningTasks={runningTasks} active={activePipe} onPipe={(id) => { setActivePipe(id); setActiveTask(""); setFlowOpen(false); setInboxOpen(false); setPlanOpen(false); }}
           onNewPipe={() => setModal({ type: "pipeline" })} onClose={closeProject} onPick={pick} recents={recents} onOpen={openDir}
           onOpenTask={(pid, tid) => { setInboxOpen(false); setFlowOpen(false); setPlanOpen(false); setActivePipe(pid); setActiveTask(tid); }}
           onCollapse={() => collapse(true)} inboxCount={(proj.inbox || []).length} inboxActive={inboxOpen} onInbox={() => { setInboxOpen(true); setActiveTask(""); setFlowOpen(false); setPlanOpen(false); }}
-          planActive={planOpen} onPlan={() => { setPlanOpen(true); setInboxOpen(false); setFlowOpen(false); setActiveTask(""); }} />
+          planActive={planOpen} onPlan={() => { setPlanOpen(true); setInboxOpen(false); setFlowOpen(false); setActiveTask(""); }}
+          onArchive={(id, archived) => { api.archivePipeline(dir, { id, archived }).then(() => refresh()); }} />
       )}
       {!sideCollapsed && <ColGrip side="left" {...sideGrip} style={{ left: sideW - 3 }} />}
       <div className="main">

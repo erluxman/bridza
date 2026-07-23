@@ -7,6 +7,30 @@
       "status": "done",
       "seconds": 848,
       "runs": []
+    },
+    "fix": {
+      "status": "done",
+      "seconds": 474,
+      "runs": [
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: #1When I delete a Pipeline From the left navigation pane where inbox, plan and pipelines reside, when i decide to delete or achive a pipeline, it is still visible in the navigation menu. But it should be removed, either hidden somwhere (an archive menu at buttom) or removed completely until added again\n\nFit check — this task was filed under the \"Bugfix\" flow. The earlier stages' outputs (research, requirements, design…) are in the worktree — read them, then judge whether this really is a single \"Bugfix\" task. The pipeline's other flows: \"Full product SDLC\" (Vision → Requirements → Design & Architecture → Sprint Planning → Implementation → Testing → Review & Release); \"Feature\" (Spec → Build → Review); \"UI design\" (Spec → Design); \"Feature dissection\" (Dissect). If it belongs in a different flow (e.g. it's a multi-task feature that must be broken down, not implemented in one go), STOP: write flow-fit.md naming the right flow and why — the earlier stages' work stays on this branch — and do NO implementation. If it fits, proceed normally.",
+          "startedAt": "2026-07-23T15:53:15.772Z",
+          "status": "done",
+          "finishedAt": "2026-07-23T16:01:10.001Z",
+          "exit": 0,
+          "files": [
+            "src/app/App.jsx",
+            "src/app/__tests__/bridza-store.test.js",
+            "src/app/features/flow.jsx",
+            "src/app/features/nav.jsx"
+          ],
+          "sessionId": "ses_07051a2b6ffeUN9aQEz94TbzVQ",
+          "error": null,
+          "log": "$ opencode run --format json --dangerously-skip-permissions \"System instructions:\\nYou are an implementer. Read repro.md and fix the root cause with the smallest correct change , use the skill ponytail to  finalize the …\"\n· model: TOOL DEFAULT (no --model/-m flag — opencode's own config decides)\n· step · 12239 tokens\n· step · 16700 tokens\n· step · 17111 tokens\n· step · 31253 tokens\n· step · 32303 tokens\n· step · 33490 tokens\n· step · 34269 tokens\n· step · 35547 tokens\nFit check: **Bugfix flow is correct.** Two related state bugs, both small — no multi-task feature breakdown needed.\n\nTwo fixes:\n1. **App.jsx:52** — selection guard doesn't treat archived as \"gone\" (root cause of second defect)\n2. **nav.jsx:71** — no archive affordance on pipeline rows (root cause of main complaint)\n· step · 35927 tokens\nFix 1 — make selection skip archived pipelines (shared path, all callers benefit):\n· step · 36303 tokens\n· step · 36729 tokens\nFix 2 — add context menu to nav pipeline rows. First, update the Sidebar signature and add the context menu:\n· step · 37428 tokens\nNow add context menu trigger to active pipeline rows:\n· step · 37774 tokens\nAdd context menu trigger to archived pipeline rows:\n· step · 38042 tokens\nNow add the context menu rendering at the end of the Sidebar return:\n· step · 38291 tokens\n· step · 38401 tokens\nNow wire `dir` and `onArchive` in App.jsx:\n· step · 40389 tokens\nAlso fix flow.jsx `toggleArchive` to close the editor after archiving (so user doesn't land on archived pipeline board):\n· step · 40749 tokens\n· step · 40901 tokens\n· step · 41515 tokens\nLet me check if `readProject` returns the `archived` field to the client:\n· step · 42247 tokens\n· step · 42708 tokens\nAdd regression test for multi-pipeline archive selection scenario:\n· step · 43842 tokens\n· step · 44000 tokens\n· step · 44318 tokens\n· step · 46969 tokens\n· step · 47230 tokens\n· step · 47818 tokens\n· step · 48008 tokens\nAll 34 tests pass, 0 lint errors, 0 type errors. Here's the summary:\n\n**Changes (4 files, smallest correct diff):**\n\n1. **`App.jsx:52`** — selection guard now treats archived as \"gone\": `!s.pipelines.some((p) => p.id === cur && !p.archived)`. Falls back to first non-archived pipeline. Fixes: archiving the active pipeline now auto-switches away.\n\n2. **`nav.jsx`** — added `onContextMenu` on pipeline rows (both active and archived sections) + a fixed-position context menu with \"📦 Archive\" / \"⇱ Unarchive\". This is the missing affordance the user couldn't find.\n\n3. **`App.jsx:102`** — passes `dir` and `onArchive` to Sidebar, wiring the context menu action to `api.archivePipeline` + `refresh()`.\n\n4. **`flow.jsx:94-99`** — `toggleArchive` now calls `onClose()` after archiving (instead of `onSaved`), so the user doesn't land on the archived pipeline's board.\n\n5. **`bridza-store.test.js`** — regression test: archiving one of two pipelines leaves the other non-archived, verifying the data the selection guard depends on.\n· step · 48454 tokens"
+        }
+      ]
     }
   },
   "flow": "bugfix",
@@ -17,5 +41,7 @@
     "fix-review"
   ],
   "status": "in-progress",
-  "finalized": false
+  "finalized": false,
+  "title": "#1When I delete a Pipeline From the left navigation pane where inbox, plan and pipelines reside, when i decide to delete or achive a pipeline, it is still visible in the navigation menu. But it should be removed, either hidden somwhere (an archive menu at buttom) or removed completely until added again",
+  "branch": "bridza/engineering/1when-i-delete-a-pipeline-from-the-left"
 }

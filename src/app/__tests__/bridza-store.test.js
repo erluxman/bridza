@@ -237,6 +237,18 @@ describe("multiple stage flows per pipeline", () => {
     expect(archivePipeline(root, { id: "ghost" }).error).toMatch(/not found/);
   });
 
+  it("archiving one of two pipelines leaves the other non-archived (regression: active selection must skip archived)", () => {
+    createPipeline(root, MARKETING);
+    createPipeline(root, { id: "sales", label: "Sales", workingDir: ".", stages: [{ id: "s1", name: "S1", tool: "claude", outputs: [{ name: "out.md" }] }] });
+    archivePipeline(root, { id: "marketing", archived: true });
+    const ps = readProject(root).pipelines;
+    const archived = ps.find((p) => p.id === "marketing");
+    const live = ps.find((p) => p.id === "sales");
+    expect(archived.archived).toBe(true);
+    expect(live.archived).toBeFalsy();
+    expect(ps.filter((p) => !p.archived).map((p) => p.id)).toEqual(["sales"]);
+  });
+
   it("flow handoffs (next) persist, and dependsOn gates the follow-on task at run time", async () => {
     // product-ish flow hands off to an engineering-ish flow
     createPipeline(root, { id: "prod", label: "Prod", flows: [
