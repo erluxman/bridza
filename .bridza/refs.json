@@ -1,11 +1,10 @@
 {
   "v": 1,
   "next": 4,
-  "refs": {
-    "engineering/fix-dialog-popping-on-description-expans": 3
-  },
+  "refs": {},
   "deleted": [
     "engineering/when-i-delete-a-pipeline-from-the-left-n",
-    "engineering/1when-i-delete-a-pipeline-from-the-left"
+    "engineering/1when-i-delete-a-pipeline-from-the-left",
+    "engineering/fix-dialog-popping-on-description-expans"
   ]
 }
