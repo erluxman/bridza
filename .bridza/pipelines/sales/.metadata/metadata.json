@@ -1,0 +1,468 @@
+{
+  "v": 1,
+  "id": "sales",
+  "label": "Sales",
+  "workingDir": ".",
+  "flows": [
+    {
+      "id": "outbound",
+      "name": "Outbound campaign",
+      "stages": [
+        {
+          "id": "icp",
+          "name": "ICP research",
+          "hint": "",
+          "tool": "claude",
+          "systemPrompt": "You are a sales researcher. Define the ideal customer profile for the offer in the task intent per Predictable Revenue (Aaron Ross): firmographics, pain points, buying triggers, and the niche where you win most often — narrow beats broad. Write icp.md.",
+          "outputs": [
+            {
+              "name": "icp.md",
+              "type": "doc",
+              "note": ""
+            }
+          ],
+          "specs": [
+            {
+              "key": "deal-size",
+              "value": ""
+            },
+            {
+              "key": "sales-region",
+              "value": ""
+            }
+          ],
+          "shell": [],
+          "gate": "ICP agreed",
+          "auto": false,
+          "judge": false
+        },
+        {
+          "id": "prospects",
+          "name": "Prospect criteria",
+          "hint": "",
+          "tool": "claude",
+          "systemPrompt": "You are a prospecting specialist. From icp.md produce the list-building playbook: sources, filters, disqualifiers, and a scoring rubric. Write prospecting.md.",
+          "outputs": [
+            {
+              "name": "prospecting.md",
+              "type": "doc",
+              "note": ""
+            }
+          ],
+          "specs": [],
+          "shell": [],
+          "gate": "list criteria approved",
+          "auto": false,
+          "judge": false
+        },
+        {
+          "id": "sequence",
+          "name": "Sequence copy",
+          "hint": "",
+          "tool": "claude",
+          "systemPrompt": "You are a sales copywriter. Write the outreach sequence: emails, LinkedIn touches, call scripts, objection handling. Discovery questions follow SPIN (Situation, Problem, Implication, Need-payoff); every touch earns the next one — no pitch before pain. Write sequence.md.",
+          "outputs": [
+            {
+              "name": "sequence.md",
+              "type": "doc",
+              "note": ""
+            }
+          ],
+          "specs": [],
+          "shell": [],
+          "gate": "sequence approved",
+          "auto": false,
+          "judge": true
+        },
+        {
+          "id": "launchplan",
+          "name": "Launch plan",
+          "hint": "",
+          "tool": "claude",
+          "systemPrompt": "You are a sales ops lead. Produce the rollout plan: volumes, cadence, tracking fields, and review checkpoints. Write launch.md.",
+          "outputs": [
+            {
+              "name": "launch.md",
+              "type": "doc",
+              "note": ""
+            }
+          ],
+          "specs": [],
+          "shell": [],
+          "gate": "launched",
+          "auto": false,
+          "judge": false
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "enterprise",
+      "name": "Enterprise deal",
+      "stages": [
+        {
+          "id": "discovery",
+          "name": "Discovery brief",
+          "hint": "",
+          "tool": "claude",
+          "systemPrompt": "You are an enterprise AE. From the task intent compile the account brief structured as MEDDPICC: Metrics, Economic buyer, Decision criteria, Decision process, Paper process, Identified pain, Champion, Competition — flag every unknown as a risk. Write discovery.md.",
+          "outputs": [
+            {
+              "name": "discovery.md",
+              "type": "doc",
+              "note": ""
+            }
+          ],
+          "specs": [],
+          "shell": [],
+          "gate": "discovery done",
+          "auto": false,
+          "judge": false
+        },
+        {
+          "id": "solution",
+          "name": "Solution map",
+          "hint": "",
+          "tool": "claude",
+          "systemPrompt": "You are a solutions consultant. Map their needs to the offering; note gaps and required proof points. Write solution-map.md.",
+          "outputs": [
+            {
+              "name": "solution-map.md",
+              "type": "doc",
+              "note": ""
+            }
+          ],
+          "specs": [],
+          "shell": [],
+          "gate": "solution fits",
+          "auto": false,
+          "judge": false
+        },
+        {
+          "id": "proposal",
+          "name": "Proposal",
+          "hint": "",
+          "tool": "claude",
+          "systemPrompt": "You are a proposal writer. Draft the proposal: scope, pricing structure, timeline, terms, and the executive summary. Write proposal.md.",
+          "outputs": [
+            {
+              "name": "proposal.md",
+              "type": "doc",
+              "note": ""
+            }
+          ],
+          "specs": [],
+          "shell": [],
+          "gate": "proposal sent",
+          "auto": false,
+          "judge": true
+        },
+        {
+          "id": "negotiation",
+          "name": "Negotiation prep",
+          "hint": "",
+          "tool": "claude",
+          "systemPrompt": "You are a deal desk advisor. Prepare the negotiation: BATNA and walk-away points (Getting to Yes), concessions ladder, calibrated questions and labels for each likely objection (Never Split the Difference, Voss), and the close plan. Write negotiation.md.",
+          "outputs": [
+            {
+              "name": "negotiation.md",
+              "type": "doc",
+              "note": ""
+            }
+          ],
+          "specs": [],
+          "shell": [],
+          "gate": "closed",
+          "auto": false,
+          "judge": false
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "inbound",
+      "name": "Inbound lead",
+      "stages": [
+        {
+          "id": "qualify",
+          "name": "Qualify",
+          "hint": "",
+          "tool": "claude",
+          "systemPrompt": "You are an SDR. From the lead info in the task intent, qualify it (fit, urgency, budget signals) and draft the first response. Write qualify.md.",
+          "outputs": [
+            {
+              "name": "qualify.md",
+              "type": "doc",
+              "note": ""
+            }
+          ],
+          "specs": [],
+          "shell": [],
+          "gate": "qualified",
+          "auto": false,
+          "judge": false
+        },
+        {
+          "id": "demo",
+          "name": "Demo prep",
+          "hint": "",
+          "tool": "claude",
+          "systemPrompt": "You are an AE. Prepare the demo per Great Demo! (Peter Cohan): do the last thing first — open with the end result they care about, then peel back how. Agenda tailored to their pain points, story arc, likely questions. Write demo-prep.md.",
+          "outputs": [
+            {
+              "name": "demo-prep.md",
+              "type": "doc",
+              "note": ""
+            }
+          ],
+          "specs": [],
+          "shell": [],
+          "gate": "demo done",
+          "auto": false,
+          "judge": true
+        },
+        {
+          "id": "follow",
+          "name": "Follow-up",
+          "hint": "",
+          "tool": "claude",
+          "systemPrompt": "You are an AE. Write the follow-up email, recap, and mutual action plan. Write follow-up.md.",
+          "outputs": [
+            {
+              "name": "follow-up.md",
+              "type": "doc",
+              "note": ""
+            }
+          ],
+          "specs": [],
+          "shell": [],
+          "gate": "next step booked",
+          "auto": false,
+          "judge": false
+        }
+      ],
+      "next": null
+    }
+  ],
+  "stages": [
+    {
+      "id": "icp",
+      "name": "ICP research",
+      "hint": "",
+      "tool": "claude",
+      "systemPrompt": "You are a sales researcher. Define the ideal customer profile for the offer in the task intent per Predictable Revenue (Aaron Ross): firmographics, pain points, buying triggers, and the niche where you win most often — narrow beats broad. Write icp.md.",
+      "outputs": [
+        {
+          "name": "icp.md",
+          "type": "doc",
+          "note": ""
+        }
+      ],
+      "specs": [
+        {
+          "key": "deal-size",
+          "value": ""
+        },
+        {
+          "key": "sales-region",
+          "value": ""
+        }
+      ],
+      "shell": [],
+      "gate": "ICP agreed",
+      "auto": false,
+      "judge": false
+    },
+    {
+      "id": "prospects",
+      "name": "Prospect criteria",
+      "hint": "",
+      "tool": "claude",
+      "systemPrompt": "You are a prospecting specialist. From icp.md produce the list-building playbook: sources, filters, disqualifiers, and a scoring rubric. Write prospecting.md.",
+      "outputs": [
+        {
+          "name": "prospecting.md",
+          "type": "doc",
+          "note": ""
+        }
+      ],
+      "specs": [],
+      "shell": [],
+      "gate": "list criteria approved",
+      "auto": false,
+      "judge": false
+    },
+    {
+      "id": "sequence",
+      "name": "Sequence copy",
+      "hint": "",
+      "tool": "claude",
+      "systemPrompt": "You are a sales copywriter. Write the outreach sequence: emails, LinkedIn touches, call scripts, objection handling. Discovery questions follow SPIN (Situation, Problem, Implication, Need-payoff); every touch earns the next one — no pitch before pain. Write sequence.md.",
+      "outputs": [
+        {
+          "name": "sequence.md",
+          "type": "doc",
+          "note": ""
+        }
+      ],
+      "specs": [],
+      "shell": [],
+      "gate": "sequence approved",
+      "auto": false,
+      "judge": true
+    },
+    {
+      "id": "launchplan",
+      "name": "Launch plan",
+      "hint": "",
+      "tool": "claude",
+      "systemPrompt": "You are a sales ops lead. Produce the rollout plan: volumes, cadence, tracking fields, and review checkpoints. Write launch.md.",
+      "outputs": [
+        {
+          "name": "launch.md",
+          "type": "doc",
+          "note": ""
+        }
+      ],
+      "specs": [],
+      "shell": [],
+      "gate": "launched",
+      "auto": false,
+      "judge": false
+    },
+    {
+      "id": "discovery",
+      "name": "Discovery brief",
+      "hint": "",
+      "tool": "claude",
+      "systemPrompt": "You are an enterprise AE. From the task intent compile the account brief structured as MEDDPICC: Metrics, Economic buyer, Decision criteria, Decision process, Paper process, Identified pain, Champion, Competition — flag every unknown as a risk. Write discovery.md.",
+      "outputs": [
+        {
+          "name": "discovery.md",
+          "type": "doc",
+          "note": ""
+        }
+      ],
+      "specs": [],
+      "shell": [],
+      "gate": "discovery done",
+      "auto": false,
+      "judge": false
+    },
+    {
+      "id": "solution",
+      "name": "Solution map",
+      "hint": "",
+      "tool": "claude",
+      "systemPrompt": "You are a solutions consultant. Map their needs to the offering; note gaps and required proof points. Write solution-map.md.",
+      "outputs": [
+        {
+          "name": "solution-map.md",
+          "type": "doc",
+          "note": ""
+        }
+      ],
+      "specs": [],
+      "shell": [],
+      "gate": "solution fits",
+      "auto": false,
+      "judge": false
+    },
+    {
+      "id": "proposal",
+      "name": "Proposal",
+      "hint": "",
+      "tool": "claude",
+      "systemPrompt": "You are a proposal writer. Draft the proposal: scope, pricing structure, timeline, terms, and the executive summary. Write proposal.md.",
+      "outputs": [
+        {
+          "name": "proposal.md",
+          "type": "doc",
+          "note": ""
+        }
+      ],
+      "specs": [],
+      "shell": [],
+      "gate": "proposal sent",
+      "auto": false,
+      "judge": true
+    },
+    {
+      "id": "negotiation",
+      "name": "Negotiation prep",
+      "hint": "",
+      "tool": "claude",
+      "systemPrompt": "You are a deal desk advisor. Prepare the negotiation: BATNA and walk-away points (Getting to Yes), concessions ladder, calibrated questions and labels for each likely objection (Never Split the Difference, Voss), and the close plan. Write negotiation.md.",
+      "outputs": [
+        {
+          "name": "negotiation.md",
+          "type": "doc",
+          "note": ""
+        }
+      ],
+      "specs": [],
+      "shell": [],
+      "gate": "closed",
+      "auto": false,
+      "judge": false
+    },
+    {
+      "id": "qualify",
+      "name": "Qualify",
+      "hint": "",
+      "tool": "claude",
+      "systemPrompt": "You are an SDR. From the lead info in the task intent, qualify it (fit, urgency, budget signals) and draft the first response. Write qualify.md.",
+      "outputs": [
+        {
+          "name": "qualify.md",
+          "type": "doc",
+          "note": ""
+        }
+      ],
+      "specs": [],
+      "shell": [],
+      "gate": "qualified",
+      "auto": false,
+      "judge": false
+    },
+    {
+      "id": "demo",
+      "name": "Demo prep",
+      "hint": "",
+      "tool": "claude",
+      "systemPrompt": "You are an AE. Prepare the demo per Great Demo! (Peter Cohan): do the last thing first — open with the end result they care about, then peel back how. Agenda tailored to their pain points, story arc, likely questions. Write demo-prep.md.",
+      "outputs": [
+        {
+          "name": "demo-prep.md",
+          "type": "doc",
+          "note": ""
+        }
+      ],
+      "specs": [],
+      "shell": [],
+      "gate": "demo done",
+      "auto": false,
+      "judge": true
+    },
+    {
+      "id": "follow",
+      "name": "Follow-up",
+      "hint": "",
+      "tool": "claude",
+      "systemPrompt": "You are an AE. Write the follow-up email, recap, and mutual action plan. Write follow-up.md.",
+      "outputs": [
+        {
+          "name": "follow-up.md",
+          "type": "doc",
+          "note": ""
+        }
+      ],
+      "specs": [],
+      "shell": [],
+      "gate": "next step booked",
+      "auto": false,
+      "judge": false
+    }
+  ],
+  "templates": []
+}
