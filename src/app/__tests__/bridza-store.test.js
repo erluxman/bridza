@@ -83,6 +83,14 @@ describe("create pipeline + task", () => {
     expect(ctx).toContain("The long why and what.");
   });
 
+  it("surfaces description + base on the task object read back by the UI", () => {
+    createPipeline(root, MARKETING);
+    createTask(root, { pipeline: "marketing", id: "t-view", title: "Short", description: "The detail.", base: "main" });
+    const task = readProject(root).pipelines.find((p) => p.id === "marketing").tasks.find((t) => t.id === "t-view");
+    expect(task.description).toBe("The detail.");
+    expect(task.base).toBe("main");
+  });
+
   it("falls back to the repo base when the chosen base branch is missing", () => {
     createPipeline(root, MARKETING);
     const r = createTask(root, { pipeline: "marketing", id: "t-base", title: "T", base: "nope-not-a-branch" });

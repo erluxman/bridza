@@ -30,8 +30,8 @@ export const Kv = ({ k, v }) => <div className="kv"><span>{k}</span><b>{v}</b></
 
 export function Modal({ title, children, onClose, onConfirm, confirm }) {
   return (
-    <div className="modal-bg" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
+    <div className="modal-bg">
+      <div className="modal">
         <h2 style={{ marginTop: 0, fontSize: 17 }}>{title}</h2>
         {children}
         <div className="spread" style={{ marginTop: 16 }}>

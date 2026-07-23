@@ -378,6 +378,7 @@ export function readProject(root) {
       const done = stages.filter((s) => tr[s] && tr[s].status === "done").length;
       return {
         id: meta.id || tid, pipeline: pid, title: meta.title || tid,
+        description: meta.description || "", base: meta.base || "",
         ref: refs[pid + "/" + tid] || meta.ref || null,
         type: meta.type || "", template: meta.template || "", flow: meta.flow || meta.template || "",
         status: meta.status || "in-progress", finalized: !!meta.finalized, reuseSession: !!meta.reuseSession,

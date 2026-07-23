@@ -258,7 +258,7 @@ export function NewTaskModal({ dir, pipeline, onClose, onDone, flash }) {
       <Field label="Title"><input className="input" autoFocus value={title} onChange={(e) => onTitle(e.target.value)} placeholder="e.g. Q3 launch microsite" /></Field>
       <Field label="Description"><textarea className="input" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What & why — the intent, acceptance criteria. Keeps the title short; seeds every stage's prompt." /></Field>
       {branches.length > 0 && (
-        <Field label="Create PR against">
+        <Field label="Base branch">
           <select className="input" value={baseBranch} onChange={(e) => setBaseBranch(e.target.value)}>
             {branches.map((b) => <option key={b.name} value={b.name}>{b.name}{b.isDefault ? " (default)" : ""}</option>)}
           </select>
@@ -273,7 +273,7 @@ export function NewTaskModal({ dir, pipeline, onClose, onDone, flash }) {
         </Field>
       )}
       <p className="muted" style={{ fontSize: 12 }}>{chosen
-        ? <>Flow <b>{chosen.name}</b>: {(chosen.stages || []).map((s) => s.name).join(" → ")}. Gets a #ref and branch <code>bridza/{pipeline.id}/…</code>{baseBranch ? <> off <code>{baseBranch}</code> (its PR target)</> : null}.</>
+        ? <>Flow <b>{chosen.name}</b>: {(chosen.stages || []).map((s) => s.name).join(" → ")}. Gets a #ref and branch <code>bridza/{pipeline.id}/…</code>{baseBranch ? <>, forked from &amp; PR'd against <code>{baseBranch}</code></> : null}.</>
         : <>Pick the flow this task constitutes. Don't sweat a borderline call — at implementation time the flow's ⚖ judge stage re-checks the fit (with the research/requirements in hand) and flags a mis-filed task.</>}</p>
     </Modal>
   );
