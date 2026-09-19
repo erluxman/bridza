@@ -11,7 +11,31 @@
     "build",
     "review"
   ],
-  "tracking": {},
+  "tracking": {
+    "spec": {
+      "status": "done",
+      "seconds": 60,
+      "runs": [
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: Highlight selected task in running now sidebar list\n\n## What\nWhen a user selects a task or work item that is currently running in the background, highlight that specific item in the \"Running now\" section of the left sidebar.\n\n## Why\nUsers need immediate visual feedback in the sidebar to know which running task they are currently viewing or inspecting, improving spatial awareness and navigation state.\n\n## Acceptance Criteria\n- When an active task is selected and is present in the `running` list, its DOM element in the sidebar \"Running now\" list receives an active/selected CSS highlight class.\n- Non-selected running tasks remain in the standard running state without the selection highlight.",
+          "startedAt": "2026-09-19T15:58:00.768Z",
+          "status": "done",
+          "finishedAt": "2026-09-19T15:59:00.677Z",
+          "exit": 0,
+          "files": [
+            "acceptance.md",
+            "spec.md"
+          ],
+          "sessionId": "ses_f459c73a3ffeoLs7xUWlnwTCCL",
+          "error": null,
+          "log": "$ opencode run --format json --dangerously-skip-permissions \"System instructions:\\nYou are a senior engineer. Write spec.md + acceptance.md from the task intent only. The smallest spec that answers what, why, and how we…\"\n· model: TOOL DEFAULT (no --model/-m flag — opencode's own config decides)\n· step · 11857 tokens\n\n\n\n· step · 13117 tokens\n\n\n\n· step · 15178 tokens\n· step · 17818 tokens\n· step · 25323 tokens\n· step · 27838 tokens\n· step · 29877 tokens\n· step · 32208 tokens\nWrote `spec.md` and `acceptance.md`, replacing the stale \"Kanban archive\" content with the minimal spec for this task.\n\nKey decisions grounded in the code:\n- Selection is the existing `activePipe`/`activeTask` pair in `App.jsx:21` — the sidebar just needs it passed in (`nav.jsx:10` currently doesn't receive it).\n- Reuse the existing `.on` selected convention (used by `.pipe.on` / `.pipe` buttons) for the `.run-task` highlight, added in `bridza.css:69`.\n- Left out the URL-path idea from the original transcript — it was speculative (\"not sure\"), so it's listed as out of scope.\n· step · 32395 tokens"
+        }
+      ]
+    }
+  },
   "flow": "feature",
-  "template": ""
+  "template": "",
+  "branch": "bridza/engineering/highlight-running-task-in-sidebar"
 }
