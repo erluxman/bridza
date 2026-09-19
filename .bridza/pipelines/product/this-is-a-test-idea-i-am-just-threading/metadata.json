@@ -18,5 +18,27 @@
   "routing": {},
   "status": "in-progress",
   "finalized": false,
-  "tracking": {}
+  "tracking": {
+    "fb-synthesize": {
+      "status": "done",
+      "seconds": 30,
+      "runs": [
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: This is a test idea. I am just threading it to test.",
+          "startedAt": "2026-09-19T17:06:22.267Z",
+          "status": "done",
+          "finishedAt": "2026-09-19T17:06:52.626Z",
+          "exit": 0,
+          "files": [
+            ".bridza/pipelines/product/this-is-a-test-idea-i-am-just-threading/fb-synthesize/outputs/themes.md"
+          ],
+          "sessionId": "ses_f455dddfeffepba8qVP86u3tFN",
+          "error": null,
+          "log": "$ opencode run --format json --dangerously-skip-permissions \"System instructions:\\nYou are a product researcher. Synthesize the feedback named in the task intent (tickets, reviews, interviews) into themes with frequency…\"\n· model: TOOL DEFAULT (no --model/-m flag — opencode's own config decides)\n· step · 14506 tokens\n· step · 17104 tokens\n· step · 18476 tokens\nNo tickets, reviews, or interviews exist in the task input — the entire intent is a placeholder test string. I'll write an honest themes.md to the stage outputs dir rather than fabricate feedback.\n· step · 19847 tokens\nWrote `fb-synthesize/outputs/themes.md`. The task input contained only a placeholder (\"This is a test idea…\"), with no tickets, reviews, or interviews attached, so I documented the empty synthesis as a successful pipeline smoke test rather than inventing feedback. Re-run with a real task to get actual themes.\n· step · 19936 tokens"
+        }
+      ]
+    }
+  }
 }
