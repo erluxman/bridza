@@ -1,12 +1,11 @@
-# Acceptance — Kanban archive issue cards
+# Acceptance — Create PR button in task detail
 
-- [ ] Every card (including those in "Delivered") shows an archive button (e.g. 🗄).
-- [ ] Clicking Archive on a non-archived card moves it out of its current column into a distinct "Archived" column at the end of the board.
-- [ ] The card's `archived` flag is persisted in `.bridza/pipelines/<pipeline>/<task>/metadata.json` via a new bridge endpoint, committed the same way as task reuse flags.
-- [ ] Archived cards do not appear in their stage columns or in "Delivered"; they render only in "Archived".
-- [ ] The "Archived" column header displays the count of archived cards.
-- [ ] Clicking Archive on an archived card toggles `archived: false` and restores the card to its previous column (determined by `currentStage` logic).
-- [ ] Archiving persists across reload.
-- [ ] No automatic archiving: only explicit user clicks change the archived state.
-- [ ] Unit/component tests cover archive → restore round-trip and persistence.
+- [ ] A "Create PR" button renders in the task detail topbar, directly alongside the "Finalize → <target>" button.
+- [ ] With `gh` available and a configured `origin` remote, clicking it creates a real pull request on GitHub for head=the task's branch, base=the task's target, title=task title, body=the task brief — and opens/shows the resulting PR URL.
+- [ ] With `gh` available, clicking the button does not open the browser's compare page (the PR is created directly).
+- [ ] With `gh` NOT installed, clicking it opens the browser to the `github.com/<owner>/<repo>/compare/<target>...<branch>` new-PR page with title and body pre-filled from the task.
+- [ ] If the task's branch already has a PR for the given base, no duplicate is created — the existing PR's URL is returned/opened.
+- [ ] With no `origin` remote configured, clicking it flashes a readable error and creates nothing (no crash).
+- [ ] The button state matches the app's existing tool-discovery feedback for `gh` (no hardcoded assumption that it exists).
+- [ ] Unit tests cover both branches (gh present → direct create; gh absent → compare URL) including the already-has-PR case; component test asserts the button renders beside Finalize.
 - [ ] `pnpm test`, `pnpm lint`, and `pnpm build` all pass.

@@ -1,22 +1,34 @@
-# ✅ Create PR button in task detail alongside merge with main.
+# ⏳ Create PR button in task detail alongside merge with main.
 
 `bridza/engineering/create-pr-button-in-task-detail`  ·  pipeline `engineering`
 
-`████████████████`  **1/1** stages  ·  4m 42s tracked  ·  🎉 all stages done
+`█████░░░░░░░░░░░`  **1/3** stages  ·  1m 11s tracked  ·  in-progress
 
 ## At a glance
 
 | # | Stage | Status | Time | Output | Runs |
 |--:|-------|--------|------|--------|-----:|
-| 1 | dissect | ✅ done | 4m 42s | — | 1 |
+| 1 | spec | ✅ done | 1m 11s | 2 files | 1 |
+| 2 | build | ⏳ idle | — | — | — |
+| 3 | review | ⏳ idle | — | — | — |
 
 ## The story
 
-### 1. dissect — ✅ done · 4m 42s
+### 1. spec — ✅ done · 1m 11s
 
-**Asked** — Task: Create PR button in task detail alongside merge with main. Merge readiness — this task's change will be merged into the branch "main" (on finalize Bridza merges this task's branch into it). Make the change READY TO BE MERGED into "main": review the task's branch against that branch (`git diff 
+**Asked** — Task: Create PR button in task detail alongside merge with main. along with merge to main button there should be a button called create PR if the github cli is already there then that button will directly create a PR if there it is there is not it will open that creates a pr link in a browser.
 
-<sub>opencode · session `ses_f4579e434ffeuyT07Z4A7jJ1Wy` · exit 0</sub>
+**Output** — `acceptance.md`, `spec.md`
+
+<sub>opencode · session `ses_f45731d54ffeBEVgPBobA0GWCq` · exit 0</sub>
+
+### 2. build — ⏳ idle
+
+_not run yet_
+
+### 3. review — ⏳ idle
+
+_not run yet_
 
 ---
 

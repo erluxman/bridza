@@ -18,5 +18,28 @@
   "routing": {},
   "status": "in-progress",
   "finalized": false,
-  "tracking": {}
+  "tracking": {
+    "spec": {
+      "status": "done",
+      "seconds": 71,
+      "runs": [
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: Create PR button in task detail alongside merge with main.\n\nalong with merge to main button there should be a button called create PR if the github cli is already there then that button will directly create a PR if there it is there is not it will open that creates a pr  link in a browser.",
+          "startedAt": "2026-09-19T16:43:09.850Z",
+          "status": "done",
+          "finishedAt": "2026-09-19T16:44:20.998Z",
+          "exit": 0,
+          "files": [
+            "acceptance.md",
+            "spec.md"
+          ],
+          "sessionId": "ses_f45731d54ffeBEVgPBobA0GWCq",
+          "error": null,
+          "log": "$ opencode run --format json --dangerously-skip-permissions \"System instructions:\\nYou are a senior engineer. Write spec.md + acceptance.md from the task intent only. The smallest spec that answers what, why, and how we…\"\n· model: TOOL DEFAULT (no --model/-m flag — opencode's own config decides)\n· step · 14222 tokens\n· step · 16182 tokens\n\n\n\n· step · 17253 tokens\n· step · 18966 tokens\n\n\n\n· step · 24198 tokens\nLet me look at the bridge/server structure and the existing PRD for context on how the app runs git operations.\n· step · 40981 tokens\nNow I understand the context. The \"merge to main\" is the Finalize button in `src/app/features/task.jsx:367`, and `gh` availability already mirrors `toolAvailable` in `server/bridza-run.js`. Writing the two docs.\n· step · 51488 tokens\nWrote `spec.md` and `acceptance.md` from the task intent.\n\nKey points grounded in the codebase:\n- The merge action is `Finalize → <target>` in `src/app/features/task.jsx:367`; the new button sits beside it.\n- `gh` detection reuses the existing `toolAvailable(\"gh\")` discovery (`server/bridza-run.js`, exposed via `GET /api/bridza/tools`).\n- gh present → direct `gh pr create` (base = task target, head = task branch); gh absent → open `github.com/<owner>/<repo>/compare/...?quick_pull=1` in the browser. Plus the already-has-PR and no-remote edges.\n\nOut of scope deliberately: in-app PR review/merge, draft PRs, base selection beyond the task target.\n· step · 51704 tokens"
+        }
+      ]
+    }
+  }
 }
