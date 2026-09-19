@@ -7,7 +7,35 @@
   "flow": "feature",
   "status": "in-progress",
   "finalized": false,
-  "stages": ["spec", "build", "review"],
-  "tracking": {},
-  "target": "main"
+  "stages": [
+    "spec",
+    "build",
+    "review"
+  ],
+  "tracking": {
+    "spec": {
+      "status": "done",
+      "seconds": 62,
+      "runs": [
+        {
+          "tool": "claude",
+          "model": null,
+          "prompt": "Task: Auto-advance chain registry (server truth)",
+          "startedAt": "2026-09-19T17:02:51.468Z",
+          "status": "done",
+          "finishedAt": "2026-09-19T17:03:53.213Z",
+          "exit": 0,
+          "files": [
+            "acceptance.md",
+            "spec.md"
+          ],
+          "sessionId": null,
+          "error": null,
+          "log": "$ claude -p \"Task: Auto-advance chain registry (server truth)\" --permission-mode acceptEdits --append-system-prompt \"You are a senior engineer. Write spec.md + acceptance.md from the task intent only. The smallest spec that answers what, why, and how we'll know it works — n…\"\n· model: TOOL DEFAULT (no --model/-m flag — claude's own config decides)\nDone. Both files rewritten (prev content = old highlight-sidebar task).\n\n**spec.md** — what/why/how:\n- `ACTIVE_CHAINS` Map in `server/bridza-run.js:428` area, key `<pipeline>/<task>`, record `{pipeline, task, stage, index, count, phase, startedAt, stoppedAt?}`\n- `listActiveChains()` → `server/bridge.js:174` payload as `chains:` next to `running:`\n- `automateTask` registers at `phase:\"start\"`, advances on `stage`/`skip`, removes on every exit path\n- `stopRuns(p,t)` kills chain + current run; 3-arg form unchanged\n- injected stage runner for tests (vitest, `src/app/__tests__/`)\n- out of scope: all UI, persistence, multi-chain per task\n\n**acceptance.md** — 8 checks, one per lifecycle transition + `pnpm test/lint/build`."
+        }
+      ]
+    }
+  },
+  "target": "main",
+  "branch": "bridza/engineering/auto-advance-chain-registry"
 }
