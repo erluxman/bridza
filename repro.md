@@ -1,163 +1,152 @@
-# Repro — one user action produces 4–5 bridza commits
+# Repro — "Create PR" fails, and the PR it tries to open carries the slug, not the task's title/description
 
-Task #37 · `engineering/reduce-the-amount-of-commits-for-the` · stage `repro`
+Task #70 · `engineering/creating-pr-failed-it-should-take-the` · stage `repro`
 
 ## Summary
 
-Every write helper in `server/bridza-store.js` commits **by itself**, and the
-high-level actions are built by *composing* those helpers. Nothing coalesces
-them, so one UI action produces one commit per helper it happens to call.
-Promoting one inbox item into a task = **4 commits**; capture + promote = **5**.
+`createPR()` (`server/bridza-run.js:1545`) reads the task's title and description
+from a path that **cannot exist**, catches the resulting `ENOENT`, and silently
+continues with `title = <the raw task slug>` and `body = ""`.
 
-`commitPaths()` (`server/bridza-store.js:39`) is the only commit primitive; all
-15 call sites go through it, and it can only create a *new* commit — there is no
-amend mode and no "this write belongs to the action already in flight" scope.
+The path is wrong in *two independent ways* at `server/bridza-run.js:1562` and
+`:1564`:
+
+```js
+const meta = JSON.parse(fs.readFileSync(path.join(root, DATA_DIR, rel.taskMeta(pipeline, task)), "utf8"));
+//                                             ^^^^^^^^                          ^^^^
+//                                             (1) DATA_DIR added twice          (2) no taskDirOn()
+```
+
+1. **`DATA_DIR` is prepended twice.** `rel.taskMeta()` already starts with
+   `DATA_DIR` (`core/domain.js:148-160`: `task: (p, t) => DATA_DIR + "/pipelines/" + …`),
+   so the joined path becomes `<root>/.bridza/.bridza/pipelines/…`.
+   This breaks **every** task.
+2. **The `#ref` folder prefix is missing.** Since the number-prefix contract
+   (`486481b`), a task lives in `00000070-<slug>/`, and every other reader in the
+   codebase resolves it through `taskDirOn()` / `taskDirAt()` — e.g. the correct
+   form two hundred lines earlier, in `taskTarget()` (`server/bridza-run.js:74`):
+
+   ```js
+   fs.readFileSync(path.join(root, rel.taskMeta(pipeline, taskDirOn(root, pipeline, task))), "utf8")
+   ```
+
+   `createPR` passes the bare `task` id instead. This breaks every task created
+   after that migration (legacy unpadded folders would survive bug 2, but not bug 1).
+
+The empty `body` is then what makes the PR creation itself **fail**: line 1577
+only passes `--body` when `body` is truthy, and `gh pr create` refuses to run
+without a body when it has no TTY (stdin is `"ignore"` at line 1578).
 
 ## Reproduction
 
 ### Steps (UI)
 
-1. Open a project, type an idea into the inbox → **Capture**.
-2. Promote that item into the `engineering` pipeline (pick a flow), confirm
-   title + description in the promote dialog.
-3. `git log` → **5 new commits**, 4 of them from step 2 alone.
+1. Open a project, open any task that has a branch (a stage has been run).
+2. Press **Create PR** (`src/app/features/task.jsx:374` → `createPR`, line 186).
+3. The toast shows `creating PR…`, then the failure text from the server.
 
-### Observed — the user's reported case, still in this repo's history
+### The failing path, end to end
 
-Captured 10:32:40, promoted 10:32:57. Four commits share the identical second,
-i.e. one click:
+| where | what happens |
+|---|---|
+| `src/app/features/task.jsx:188` | `POST /api/bridza/pr {pipeline, task, target}` |
+| `server/bridge.js:335` | `createPR(root, b.pipeline, b.task, b.target)` |
+| `server/bridza-run.js:1562` | `readFileSync("<root>/.bridza/.bridza/pipelines/engineering/creating-pr-failed-it-should-take-the/metadata.json")` → **ENOENT** |
+| `server/bridza-run.js:1566` | `catch (e) { /* no metadata */ }` — swallowed, no log, no error to the UI |
+| `server/bridza-run.js:1576-1577` | `--title creating-pr-failed-it-should-take-the`, **no `--body`** |
+| `server/bridza-run.js:1583` | returns `{ ok: false, error: "gh pr create failed: …" }` |
+| `src/app/features/task.jsx:189` | `flash(r.error, 5000)` — the user sees "creating PR failed" |
 
-```
-$ git log --format='%h %ad %an %s' --date=format:'%H:%M:%S' --name-only d1281a6~1..eecac95
+### Evidence — the paths, checked against this very task
 
-d1281a6 10:32:40 bridza  bridza: inbox capture (idea) · "Alright, for some reason, the archive cards are …"
-                   .bridza/inbox.json
-8d0e747 10:32:57 bridza  bridza: assign task #ref #36 → engineering/card-archiving-is-not-working-when
-                   .bridza/refs.json
-0fa461a 10:32:57 bridza  bridza: add task #36 "Card archiving is not working when syncing between" (…)
-                   .bridza/pipelines/engineering/card-archiving-is-not-working-when/context.md
-                   .bridza/pipelines/engineering/card-archiving-is-not-working-when/metadata.json
-4d9fa58 10:32:57 bridza  bridza: edit task context of engineering/card-archiving-is-not-working-when · "…"
-                   .bridza/pipelines/engineering/card-archiving-is-not-working-when/context.md
-eecac95 10:32:57 bridza  bridza: inbox promote (idea) "Card archiving is not working when synci" → task #36 …
-                   .bridza/inbox.json
-```
-
-All five are authored `bridza <bridza@local>` (the `BIDENT` identity,
-`server/bridza-store.js:12`) — machine bookkeeping, not human commits.
-
-This very task shows the same shape: `8eafdd8` + `f49fb1c`, both 10:36:21 —
-`createTask` alone is always ≥2 commits.
-
-### Steps (headless driver)
-
-`.bridza/pipelines/engineering/reduce-the-amount-of-commits-for-the/repro/repro.mjs`
-builds a scratch repo, calls the store functions directly and prints the commit
-count per action (no npm deps needed):
+For task #70 (`pipeline=engineering`, `task=creating-pr-failed-it-should-take-the`):
 
 ```
-node repro.mjs <path-to-this-checkout> /tmp/bridza-repro-scratch
+$ ls .bridza/.bridza
+ls: .bridza/.bridza: No such file or directory          # bug 1: doubled DATA_DIR
+
+$ ls .bridza/pipelines/engineering/creating-pr-failed-it-should-take-the
+ls: …: No such file or directory                        # bug 2: missing 00000070- prefix
+
+$ ls .bridza/pipelines/engineering/ | grep creating-pr
+00000070-creating-pr-failed-it-should-take-the          # where the task really is
 ```
 
-**Not executed**: running `node` requires approval and this session is
-non-interactive (`npx vitest` also fails here — `node_modules` is not installed
-in this worktree). The numbers below therefore come from real git history above
-plus a read of the call graph, both of which agree. The script is left for the
-`fix` stage as a before/after check.
+The metadata that *should* have been used is right there:
 
-## Observed vs expected
-
-| Action | Observed commits | Expected |
-|---|---|---|
-| `addInbox` (capture) | 1 | 1 |
-| `promoteInbox` | **4** (5 when plan wiring fires) | 1 |
-| `createTask` | **2** (3 with deps/milestone/est) | 1 |
-| Add 8 context links to a task, one by one | **8** | 1 (or few) |
-| Reorder kanban columns | **1 per drag** (4 in 19s observed) | 1 (or few) |
-| `deleteTask` | **2** (removal + `retire #ref`) | 1 |
-
-Scale on this repo — commits since 2026-09-01:
-
+```json
+{ "title": "creating PR failed it should take the titles and description from the…",
+  "branch": "bridza/engineering/creating-pr-failed-it-should-take-the", "target": "main" }
 ```
-$ git log --format='%s' --since=2026-09-01 | wc -l              → 283
-$ git log --format='%s' --since=2026-09-01 | grep -c '^bridza:'  → 267   (94%)
 
- 117  bridza: edit plan
-  26  bridza: assign task
-  22  bridza: inbox capture
-  20  bridza: add task
-  17  bridza: reorder kanban
-  17  bridza: edit task
-  16  bridza: inbox promote
-```
+…and `context.md` holds the description
+("creating PR failed it should take the titles and description from the task itself").
+
+### Observed
+
+- **PR creation fails.** The toast shows `gh pr create failed: …`.
+- Had it succeeded, the PR would have been titled
+  `creating-pr-failed-it-should-take-the` (the URL slug) with an **empty body** —
+  which is the other half of the report.
+- The gh-less fallback (`server/bridza-run.js:1589`) shows the same damage
+  directly: it returns `{ title: "<slug>", body: "" }` for the compose URL.
+
+### Expected
+
+- Title = `meta.title` — *"creating PR failed it should take the titles and description from the…"*
+- Body = the task's `context.md`, heading stripped, capped at 2000 chars
+  (exactly what lines 1563-1565 were written to do).
+- `gh pr create` receives both `--title` and `--body` and succeeds.
 
 ## Root cause
 
-### Cause 1 — commit-per-helper, and the helpers compose (the reported bug)
+`createPR` was added in `0bac88d` ("create-pr-button-in-task-detail", WIP
+committed as-is, never reviewed) and has carried both path bugs since birth — it
+is the only task-file reader in `server/bridza-run.js` that does not go through
+`taskDirOn()`, and the only one that re-prepends `DATA_DIR` on top of a `rel.*`
+path that already contains it.
 
-`promoteInbox` (`server/bridza-store.js:890`) is four committing calls in a row:
+The `try { … } catch (e) { /* no metadata */ }` at line 1566 is what turns a hard
+`ENOENT` into a silent downgrade, so the bug surfaces only as a confusing
+downstream `gh` failure rather than "I can't find your task".
 
-| # | Code | Commit produced |
-|---|---|---|
-| 1 | `createTask` → `assignRefs` (`:901` → `:621` → `:265`) | `assign task #ref …` |
-| 2 | `createTask` → `commitPaths` (`:663`) | `add task #N …` |
-| 2b | `createTask` → `savePlan` when `planTouched` (`:700` → `:852`) | `edit plan …` (only with deps/milestone/est/pipeDeps) |
-| 3 | `saveContext` (`:903` → `:931`) | `edit task context of …` |
-| 4 | `commitPaths` for the inbox removal (`:905`) | `inbox promote …` |
+## Second, independent blocker (will still bite after the title/body fix)
 
-Each helper is separately reachable from the UI (`server/bridge.js` exposes one
-endpoint per helper), so each commits defensively. There is no transaction scope
-saying "these writes are one action", and `commitPaths` cannot fold into the
-commit it is following.
-
-**Dead blob inside that:** step 2 commits a placeholder `context.md`
-(`"Describe the intent of this task."`, `:652`), then step 3 overwrites the same
-file 0 seconds later with the real brief. Verified:
+`createPR` never pushes the task branch, and nothing else does either — `"push"`
+appears exactly once in `server/*.js`, in `finalizeTask`'s `git stash push`
+(`server/bridza-run.js:1196`). No task branch has ever reached the remote:
 
 ```
-$ git show 0fa461a:….../context.md
-# Card archiving is not working when syncing between devices with git.
-
-Describe the intent of this task.          ← superseded by 4d9fa58, same second
+$ git ls-remote --heads origin 'bridza/engineering/*'
+(no output)
 ```
 
-### Cause 2 — no debounce on plan / kanban saves
+`gh pr create --head bridza/engineering/<task>` cannot open a PR for a branch
+GitHub has never seen, so the call fails regardless of the body. A complete fix
+needs a `git push -u origin <branch>` (or an explicit, actionable error telling
+the user to push) before the `gh pr create`.
 
-`savePlan` (`:793`) commits on **every** call, and the UI calls it once per
-interaction with no debounce: `src/app/features/plan.jsx:199`
-(`const save = (next) => { setPlan(next); api.savePlan(dir, next)… }`),
-`src/app/features/task.jsx:568` and `:575`. Adding 8 context links one at a time
-produced 8 commits in under 3 minutes, all touching only `.bridza/plan.json`,
-messages differing only in the counter:
+## Harness
+
+`.bridza/pipelines/engineering/00000070-creating-pr-failed-it-should-take-the/repro/outputs/repro.mjs`
+builds a scratch repo with a padded task folder, a `refs.json`, a GitHub origin
+and a task branch, then calls the real `createPR()` and prints (1) the path it
+reads vs the path on disk, (2) the `title`/`body` from the gh-less fallback, and
+(3) the exact argv handed to `gh pr create` via a recording stub. No npm deps,
+no network, no real `gh`:
 
 ```
-b31642c 04:58:36  bridza: edit plan · 10 dep gates, 5 milestones, 1 context link
-d448c3e 04:58:50  bridza: edit plan · 10 dep gates, 5 milestones, 2 context links
-…
-e482628 05:01:21  bridza: edit plan · 10 dep gates, 5 milestones, 8 context links
+node repro.mjs <path-to-this-checkout> /tmp/bridza-pr-repro
 ```
 
-`saveKanbanOrder` (`:518`, UI `src/app/features/board.jsx:51`) is the same —
-`cf374a7 … ecc3916`, 4 commits in 19 seconds with byte-identical messages.
-Consecutive edits, one file, one identity, no intervening work: the textbook
-case for amending instead of appending.
+**Not executed in this session** — the sandbox this stage ran under blocks `node`
+and `gh` entirely, so the findings above were established from the filesystem and
+git evidence quoted inline (all of which *was* executed). Run the harness to see
+the same three facts printed side by side.
 
-## Notes for the fix stage (nothing fixed here)
+## Not changed
 
-- `commitPaths` (`:39`) is the single choke point — fix belongs there plus an
-  action-scope API, not sprinkled over the 15 call sites.
-- Amend precedent already in-tree: `server/bridza-run.js:417`
-  (`saveTaskFile` with `amend` → `commit --amend --no-edit`), with an
-  empty-change guard at `:413`. `commitPaths:43` already has the same
-  nothing-staged guard.
-- Amending is only safe while commits are unpushed and bridza-authored; `BIDENT`
-  (`:12`) makes "is the tip mine?" cheap. Plan/kanban coalescing additionally
-  wants "same action kind + same paths + recent".
-- `promoteInbox` should write the real `context.md` **before** the task commit
-  instead of rewriting it after — removes one commit and the dead blob with no
-  amend logic at all.
-- Tests touching current commit behaviour: `src/app/__tests__/bridza-store.test.js`
-  (asserts `committed: true` in several places), `src/app/__tests__/plan.test.js`.
-  `node_modules` is absent in this worktree — install before running them.
-
-**Nothing was fixed in this stage.**
+Per the stage contract, nothing is fixed here. The fix belongs in `createPR`:
+resolve the task dir with `taskDirOn(root, pipeline, task)`, drop the duplicated
+`DATA_DIR`, stop swallowing the read failure, and push the branch before calling
+`gh`.

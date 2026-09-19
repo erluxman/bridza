@@ -18,5 +18,28 @@
   "routing": {},
   "status": "in-progress",
   "finalized": false,
-  "tracking": {}
+  "tracking": {
+    "repro": {
+      "status": "done",
+      "seconds": 244,
+      "runs": [
+        {
+          "tool": "claude",
+          "model": null,
+          "prompt": "Task: creating PR failed it should take the titles and description from the…",
+          "startedAt": "2026-09-19T18:44:51.294Z",
+          "status": "done",
+          "finishedAt": "2026-09-19T18:48:55.305Z",
+          "exit": 0,
+          "files": [
+            ".bridza/pipelines/engineering/00000070-creating-pr-failed-it-should-take-the/repro/outputs/repro.mjs",
+            "repro.md"
+          ],
+          "sessionId": null,
+          "error": null,
+          "log": "$ claude -p \"Task: creating PR failed it should take the titles and description from the…\" --permission-mode acceptEdits --append-system-prompt \"You are a debugger. Reproduce the reported bug: find the failing path, capture exact steps/inputs and the observed vs expected behavior, and identify the roo…\"\n· model: TOOL DEFAULT (no --model/-m flag — claude's own config decides)\nRepro done. No fix applied.\n\n## Root cause — `server/bridza-run.js:1562` + `:1564`\n\n```js\nfs.readFileSync(path.join(root, DATA_DIR, rel.taskMeta(pipeline, task)), \"utf8\")\n//                              ^^^^^^^^                          ^^^^\n```\n\nTwo path bugs in one line:\n\n1. **`DATA_DIR` twice** — `rel.taskMeta()` already begins with `.bridza` (`core/domain.js:158`) → resolves to `<root>/.bridza/.bridza/…`. Breaks every task.\n2. **No `taskDirOn()`** — task lives in `00000070-<slug>/` since the number-prefix contract (`486481b`); bare slug passed instead. Every other reader in the file wraps it, e.g. `taskTarget()` at `server/bridza-run.js:74`.\n\nBoth verified on disk: `.bridza/.bridza` → no such dir; `.bridza/pipelines/engineering/creating-pr-failed-it-should-take-the` → no such dir; real dir is `00000070-creating-pr-failed-it-should-take-the`.\n\n`catch (e) { /* no metadata */ }` (line 1566) swallows the ENOENT → `title = <raw slug>`, `body = \"\"`. Line 1577 only passes `--body` when truthy → `gh pr create` runs bodyless with stdin `\"ignore\"` → fails → `flash(r.error)`.\n\n**Second blocker:** branch never pushed. `\"push\"` appears once in `server/*.js` (a `git stash push`), and `git ls-remote --heads origin 'bridza/engineering/*'` → empty. `gh pr create --head <unpushed>` can't work even with a body.\n\nOrigin: `0bac88d` — \"WIP committed as-is\", never reviewed. Wrong since birth, not a migration regression.\n\n**Caveat:** sandbox blocked `node` and `gh` in this session, so the harness at `.bridza/pipelines/engineering/00000070-…/repro/outputs/repro.mjs` is written but unrun. Everything asserted above came from git + filesystem commands that did execute; repro.md states this plainly."
+        }
+      ]
+    }
+  }
 }
