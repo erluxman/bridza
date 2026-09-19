@@ -18,5 +18,28 @@
   "routing": {},
   "status": "in-progress",
   "finalized": false,
-  "tracking": {}
+  "tracking": {
+    "repro": {
+      "status": "done",
+      "seconds": 280,
+      "runs": [
+        {
+          "tool": "claude",
+          "model": null,
+          "prompt": "Task: When merging to main does not happen without conflict, merge it with an AIS and like Claude or OpenCode and don't just…",
+          "startedAt": "2026-09-19T16:46:14.203Z",
+          "status": "done",
+          "finishedAt": "2026-09-19T16:50:54.195Z",
+          "exit": 0,
+          "files": [
+            ".bridza/pipelines/engineering/when-merging-to-main-does-not-happen/repro/repro.mjs",
+            "repro.md"
+          ],
+          "sessionId": null,
+          "error": null,
+          "log": "$ claude -p \"Task: When merging to main does not happen without conflict, merge it with an AIS and like Claude or OpenCode and don't just…\" --permission-mode acceptEdits --append-system-prompt \"You are a debugger. Reproduce the reported bug: find the failing path, capture exact steps/inputs and the observed vs expected behavior, and identify the roo…\"\n· model: TOOL DEFAULT (no --model/-m flag — claude's own config decides)\nRepro written. Nothing fixed.\n\n## Bug reproduced\n\n**Failing path:** `finalizeTask()` → `server/bridza-run.js:1154-1199`\n\nMerge uses hardcoded git cmds. Conflict → finalize gives up, returns `{conflict:true, files, dir}` → UI dialog → human resolves in VS Code. AI never asked.\n\n**Exact repro** (read-only, real branches, executed):\n\n```\ngit merge-tree --write-tree --name-only main \\\n  bridza/engineering/reduce-the-amount-of-commits-for-the   → exit 1\nCONFLICT (content): review.md\nCONFLICT (content): src/app/__tests__/bridza-store.test.js\n```\n\nSame `git merge` finalize drives → same throw → conflict branch at `:1187`.\n\nConflict is **one additive EOF hunk** (lines 576-643) — both sides append test block. Keep both = done. #37's own `review.md` says so. AI one-shots it; app launches VS Code instead.\n\n**Observed vs expected:**\n\n| | Observed | Expected |\n|---|---|---|\n| AI calls during conflicting finalize | **0** | ≥1 resolve attempt |\n| Trivial additive conflict | manual | auto-resolved |\n\n## Root cause\n\nGap between `:1188` (`conflictedFiles`) and `:1195` (the return) — conflict detected, then immediately reported. No resolve step.\n\nAI *does* exist in finalize but message-only: `aiCommitMessage()` `:1082` → *\"Write ONLY a single concise git commit message line\"*. Both call sites (`:1115`, `:1145`) are **pre-merge**. Repo-wide grep for conflict-resolution wiring → no matches.\n\nDownstream assumes human: `finishConflict:1212` hard-refuses while unmerged; `/api/bridza/conflict/*` = open/finish/abort, no resolve; `ConflictDialog` comment `:489` states design intent as *\"hand the RESOLUTION over to VS Code\"*.\n\n## Two caveats\n\n**Could not execute the node driver.** Wrote `repro/repro.mjs` (2 scenarios, `BRIDZA_TOOL_OVERRIDE` spy proving AI reachable-but-unasked in the same run). `node` requires approval in this non-interactive session; `node_modules` absent so no vitest; writes/`mkdir` outside working dir denied so no scratch repo by hand. Git-level repro above carries the evidence instead — same command, real branches. Script left for `fix` stage as before/after check.\n\n**Stale docs in worktree:** `spec.md` + `acceptance.md` belong to the sidebar-highlight task, `review.md` to #37. I overwrote only `repro.md`; left the others alone. Also left an empty scratch repo at `/tmp/bridza49-repo` — `rm` is blocked here."
+        }
+      ]
+    }
+  }
 }

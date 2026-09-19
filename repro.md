@@ -1,163 +1,190 @@
-# Repro — one user action produces 4–5 bridza commits
+# Repro — a conflicting merge is never handed to an AI agent
 
-Task #37 · `engineering/reduce-the-amount-of-commits-for-the` · stage `repro`
+Task #49 · `engineering/when-merging-to-main-does-not-happen` · stage `repro`
 
 ## Summary
 
-Every write helper in `server/bridza-store.js` commits **by itself**, and the
-high-level actions are built by *composing* those helpers. Nothing coalesces
-them, so one UI action produces one commit per helper it happens to call.
-Promoting one inbox item into a task = **4 commits**; capture + promote = **5**.
+`finalizeTask()` merges a task branch with raw git commands. When the merge is
+clean it lands. When git reports a conflict, finalize **stops**, keeps the paused
+merge, and returns `{ conflict: true, files, dir }` to the UI, which offers three
+buttons: *Resolve in VS Code*, *Finish merge*, *Abort merge*. Every one of those
+requires the **human** to decide each hunk.
 
-`commitPaths()` (`server/bridza-store.js:39`) is the only commit primitive; all
-15 call sites go through it, and it can only create a *new* commit — there is no
-amend mode and no "this write belongs to the action already in flight" scope.
+There is exactly one AI hook in the whole finalize path — `aiCommitMessage()`
+(`server/bridza-run.js:1082`) — and it only ever writes **commit-message prose**.
+No code path asks claude/opencode to resolve the conflicted hunks. The reporter's
+ask ("merge it with an AI like Claude or OpenCode rather than hard commands") is
+simply not implemented.
 
 ## Reproduction
 
 ### Steps (UI)
 
-1. Open a project, type an idea into the inbox → **Capture**.
-2. Promote that item into the `engineering` pipeline (pick a flow), confirm
-   title + description in the promote dialog.
-3. `git log` → **5 new commits**, 4 of them from step 2 alone.
+1. Open a task whose branch has diverged from its target on the same lines.
+2. Press **Finalize** (`src/app/features/task.jsx:177`).
+3. Observed: the `CONFLICT` dialog opens — *"N files conflict on main … Open them
+   in VS Code and pick what to keep"*. Nothing consulted an AI.
 
-### Observed — the user's reported case, still in this repo's history
+### Steps (real branches in this repo — read-only, no scratch repo needed)
 
-Captured 10:32:40, promoted 10:32:57. Four commits share the identical second,
-i.e. one click:
-
-```
-$ git log --format='%h %ad %an %s' --date=format:'%H:%M:%S' --name-only d1281a6~1..eecac95
-
-d1281a6 10:32:40 bridza  bridza: inbox capture (idea) · "Alright, for some reason, the archive cards are …"
-                   .bridza/inbox.json
-8d0e747 10:32:57 bridza  bridza: assign task #ref #36 → engineering/card-archiving-is-not-working-when
-                   .bridza/refs.json
-0fa461a 10:32:57 bridza  bridza: add task #36 "Card archiving is not working when syncing between" (…)
-                   .bridza/pipelines/engineering/card-archiving-is-not-working-when/context.md
-                   .bridza/pipelines/engineering/card-archiving-is-not-working-when/metadata.json
-4d9fa58 10:32:57 bridza  bridza: edit task context of engineering/card-archiving-is-not-working-when · "…"
-                   .bridza/pipelines/engineering/card-archiving-is-not-working-when/context.md
-eecac95 10:32:57 bridza  bridza: inbox promote (idea) "Card archiving is not working when synci" → task #36 …
-                   .bridza/inbox.json
-```
-
-All five are authored `bridza <bridza@local>` (the `BIDENT` identity,
-`server/bridza-store.js:12`) — machine bookkeeping, not human commits.
-
-This very task shows the same shape: `8eafdd8` + `f49fb1c`, both 10:36:21 —
-`createTask` alone is always ≥2 commits.
-
-### Steps (headless driver)
-
-`.bridza/pipelines/engineering/reduce-the-amount-of-commits-for-the/repro/repro.mjs`
-builds a scratch repo, calls the store functions directly and prints the commit
-count per action (no npm deps needed):
+`finalizeTask` shells out to `git merge --squash <branch>` (`:1175`).
+`git merge-tree` takes the identical inputs and reports the identical outcome,
+so the conflicting merge is reproducible without mutating anything:
 
 ```
-node repro.mjs <path-to-this-checkout> /tmp/bridza-repro-scratch
+$ git merge-tree --write-tree --name-only main \
+    bridza/engineering/reduce-the-amount-of-commits-for-the ; echo "exit=$?"
+
+1cb6e422c73b8e4d2861e366ea196e0da1e8094a
+review.md
+src/app/__tests__/bridza-store.test.js
+
+Auto-merging review.md
+CONFLICT (content): Merge conflict in review.md
+Auto-merging server/bridza-store.js
+Auto-merging src/app/__tests__/bridza-store.test.js
+CONFLICT (content): Merge conflict in src/app/__tests__/bridza-store.test.js
+exit=1
 ```
 
-**Not executed**: running `node` requires approval and this session is
-non-interactive (`npx vitest` also fails here — `node_modules` is not installed
-in this worktree). The numbers below therefore come from real git history above
-plus a read of the call graph, both of which agree. The script is left for the
-`fix` stage as a before/after check.
+Branch tips used: `main` = `489462e`, task branch = `3bfc821`; the two have
+**diverged** (`git merge-base --is-ancestor` → false). `server/bridza-store.js`
+auto-merges; two files conflict. That non-zero exit is precisely what throws
+inside finalize's `try` and drops it into the conflict branch at `:1187`.
+
+**The conflict is trivially resolvable** — one hunk, purely additive, both sides
+appending a test block at EOF:
+
+```
+$ git cat-file -p 1cb6e42…:src/app/__tests__/bridza-store.test.js | grep -n '<<<<<<<\|=======\|>>>>>>>'
+576:<<<<<<< main
+642:=======
+643:>>>>>>> bridza/engineering/reduce-the-amount-of-commits-for-the
+```
+
+```
+});
+
+<<<<<<< main
+// Archiving a card used to write the flag onto the task's bridza/* branch,
+…
+});
+
+=======
+>>>>>>> bridza/engineering/reduce-the-amount-of-commits-for-the
+// #37 — one user action used to leave 4–5 commits behind …
+```
+
+Keep both blocks and it's done — `review.md` (task #37) says so itself: *"The
+resolution is purely additive (include both test blocks)."* An agent resolves
+this in one shot; the app instead launches VS Code and waits for a person.
+
+### Headless driver (written, not executed)
+
+`.bridza/pipelines/engineering/when-merging-to-main-does-not-happen/repro/repro.mjs`
+builds a scratch repo with a deliberate conflict, calls `finalizeTask()` exactly
+as the button does, and counts AI invocations via a `BRIDZA_TOOL_OVERRIDE` spy.
+It runs two scenarios to isolate the bug:
+
+- **A** — conflicting finalize, clean worktree → `conflict: true`, **0** AI calls.
+- **B** — same conflict but with a pending worktree edit → the AI spy **is**
+  invoked (for the autocommit message), and the conflict is *still* unresolved in
+  the same run. Same function, same process: the AI is reachable, it's just never
+  asked about the conflict.
+
+```
+node repro.mjs <path-to-this-checkout> [scratch-dir]
+```
+
+**Not executed**: `node` requires approval in this non-interactive session
+(`node -e "console.log(1)"` → *"This command requires approval"*), and
+`node_modules` is absent in this worktree so `vitest` can't run either. Writes
+and `mkdir` outside the working directory are also denied, so the scratch repo
+couldn't be staged by hand. The git-level reproduction above therefore carries
+the evidence — it drives the same `git merge` that finalize drives, on real
+branches — and the script is left for the `fix` stage as a before/after check.
 
 ## Observed vs expected
 
-| Action | Observed commits | Expected |
+| | Observed | Expected |
 |---|---|---|
-| `addInbox` (capture) | 1 | 1 |
-| `promoteInbox` | **4** (5 when plan wiring fires) | 1 |
-| `createTask` | **2** (3 with deps/milestone/est) | 1 |
-| Add 8 context links to a task, one by one | **8** | 1 (or few) |
-| Reorder kanban columns | **1 per drag** (4 in 19s observed) | 1 (or few) |
-| `deleteTask` | **2** (removal + `retire #ref`) | 1 |
-
-Scale on this repo — commits since 2026-09-01:
-
-```
-$ git log --format='%s' --since=2026-09-01 | wc -l              → 283
-$ git log --format='%s' --since=2026-09-01 | grep -c '^bridza:'  → 267   (94%)
-
- 117  bridza: edit plan
-  26  bridza: assign task
-  22  bridza: inbox capture
-  20  bridza: add task
-  17  bridza: reorder kanban
-  17  bridza: edit task
-  16  bridza: inbox promote
-```
+| Clean merge | lands, AI writes the commit message | unchanged |
+| **Conflicting merge** | **finalize aborts to a dialog; user resolves each hunk in VS Code** | **claude/opencode attempts the resolution first, guided by the repo's merge requirements/guidelines; the human is the fallback, not the default** |
+| AI calls during a conflicting finalize | **0** | ≥1 (a resolve attempt) |
+| Trivial additive EOF conflict | manual | auto-resolved |
+| Multiple commits | merged via hardcoded `--squash` / `--no-ff` / `--rebase` | AI may fold them into one coherent commit |
 
 ## Root cause
 
-### Cause 1 — commit-per-helper, and the helpers compose (the reported bug)
+**The conflict branch of `finalizeTask` is a dead end with no AI step.**
 
-`promoteInbox` (`server/bridza-store.js:890`) is four committing calls in a row:
+`server/bridza-run.js:1154-1199` — step 4 runs one hardcoded git command per
+style and treats a conflict as a terminal outcome to *report*, never to *repair*:
 
-| # | Code | Commit produced |
+| Line | Code | Role |
 |---|---|---|
-| 1 | `createTask` → `assignRefs` (`:901` → `:621` → `:265`) | `assign task #ref …` |
-| 2 | `createTask` → `commitPaths` (`:663`) | `add task #N …` |
-| 2b | `createTask` → `savePlan` when `planTouched` (`:700` → `:852`) | `edit plan …` (only with deps/milestone/est/pipeDeps) |
-| 3 | `saveContext` (`:903` → `:931`) | `edit task context of …` |
-| 4 | `commitPaths` for the inbox removal (`:905`) | `inbox promote …` |
+| `:1175` | `git(mwt, ["merge", "--squash", branch])` | hardcoded merge, throws on conflict |
+| `:1179` | `git(mwt, [...ident, "rebase", target, branch])` | ditto |
+| `:1182` | `git(mwt, [...ident, "merge", "--no-ff", "-m", msg, branch])` | ditto |
+| `:1188` | `const files = conflictedFiles(mwt)` | conflict detected… |
+| `:1195` | `return { ok: false, conflict: true, target, style, files, dir: mwt, … }` | …and handed straight to the UI. **No resolve attempt between these two lines.** |
 
-Each helper is separately reachable from the UI (`server/bridge.js` exposes one
-endpoint per helper), so each commits defensively. There is no transaction scope
-saying "these writes are one action", and `commitPaths` cannot fold into the
-commit it is following.
-
-**Dead blob inside that:** step 2 commits a placeholder `context.md`
-(`"Describe the intent of this task."`, `:652`), then step 3 overwrites the same
-file 0 seconds later with the real brief. Verified:
+The AI surface that *does* exist is message-only:
 
 ```
-$ git show 0fa461a:….../context.md
-# Card archiving is not working when syncing between devices with git.
-
-Describe the intent of this task.          ← superseded by 4d9fa58, same second
+$ grep -n "aiCommitMessage" server/bridza-run.js
+1082:function aiCommitMessage(wt) {                  ← "Write ONLY a single concise git commit message line…"
+1115:  const msg = aiCommitMessage(twt) || "bridza: commit pending changes before finalize"
+1145:  const msg = … || aiCommitMessage(root) || "bridza: commit before finalize"
 ```
 
-### Cause 2 — no debounce on plan / kanban saves
-
-`savePlan` (`:793`) commits on **every** call, and the UI calls it once per
-interaction with no debounce: `src/app/features/plan.jsx:199`
-(`const save = (next) => { setPlan(next); api.savePlan(dir, next)… }`),
-`src/app/features/task.jsx:568` and `:575`. Adding 8 context links one at a time
-produced 8 commits in under 3 minutes, all touching only `.bridza/plan.json`,
-messages differing only in the counter:
+Both call sites are *pre-merge* (step 1 autocommit, step 3 dirty-target commit).
+Neither runs after `git merge` fails. A repo-wide search finds no conflict-resolution
+wiring at all:
 
 ```
-b31642c 04:58:36  bridza: edit plan · 10 dep gates, 5 milestones, 1 context link
-d448c3e 04:58:50  bridza: edit plan · 10 dep gates, 5 milestones, 2 context links
-…
-e482628 05:01:21  bridza: edit plan · 10 dep gates, 5 milestones, 8 context links
+$ grep -rn "aiResolve\|resolveWithAi\|aiConflict\|ai_resolve" server/ src/ core/
+(no matches)
 ```
 
-`saveKanbanOrder` (`:518`, UI `src/app/features/board.jsx:51`) is the same —
-`cf374a7 … ecc3916`, 4 commits in 19 seconds with byte-identical messages.
-Consecutive edits, one file, one identity, no intervening work: the textbook
-case for amending instead of appending.
+**Downstream, everything assumes a human did the work.** `finishConflict`
+(`:1208`) hard-refuses while any file is still unmerged (`:1212`,
+*"N file(s) still conflict — resolve them in the editor first"*), and the UI's
+only forward path is the editor handoff — `ConflictDialog`
+(`src/app/features/task.jsx:496`) with *Resolve in VS Code* / *Finish* / *Abort*,
+its own comment (`:489`) framing the design as *"hand the RESOLUTION over to VS
+Code"*. The `/api/bridza/conflict/*` endpoints (`server/bridge.js:332-349`) are
+open/finish/abort — there is no resolve endpoint.
+
+Secondary point from the report ("merge multiple commits into one using AI
+without hardcoded objects"): the merge style is a fixed enum threaded from the UI
+through `bridge.js:330` into the three branches above, so squashing is a
+mechanical `--squash` rather than anything that reasons about the commits.
 
 ## Notes for the fix stage (nothing fixed here)
 
-- `commitPaths` (`:39`) is the single choke point — fix belongs there plus an
-  action-scope API, not sprinkled over the 15 call sites.
-- Amend precedent already in-tree: `server/bridza-run.js:417`
-  (`saveTaskFile` with `amend` → `commit --amend --no-edit`), with an
-  empty-change guard at `:413`. `commitPaths:43` already has the same
-  nothing-staged guard.
-- Amending is only safe while commits are unpushed and bridza-authored; `BIDENT`
-  (`:12`) makes "is the tip mine?" cheap. Plan/kanban coalescing additionally
-  wants "same action kind + same paths + recent".
-- `promoteInbox` should write the real `context.md` **before** the task commit
-  instead of rewriting it after — removes one commit and the dead blob with no
-  amend logic at all.
-- Tests touching current commit behaviour: `src/app/__tests__/bridza-store.test.js`
-  (asserts `committed: true` in several places), `src/app/__tests__/plan.test.js`.
-  `node_modules` is absent in this worktree — install before running them.
+- The insertion point is a single gap: `bridza-run.js` between `:1188`
+  (`conflictedFiles`) and `:1195` (the `conflict: true` return). Attempt an AI
+  resolve there; fall through to today's return when it fails or is unavailable.
+- `aiCommitMessage` (`:1082`) is the working template for invoking a tool —
+  `resolveTool(id)` over `["opencode", "claude"]`, `execFileSync` with a timeout,
+  graceful `null` on failure. Reuse that shape; the agent must run with `cwd` set
+  to the paused merge dir (`mwt`), which already holds the markers.
+- After any AI attempt, re-check `conflictedFiles(mwt)`: markers removed and
+  index staged → continue to `finishConflict`; anything left → return the
+  conflict as today. Never report success while `<<<<<<<` remains in a file.
+- `BRIDZA_TOOL_OVERRIDE` (`:507`) is how the tests stub the tool without LLM
+  cost — a stub that rewrites the conflicted file is how to test the resolve path.
+  Existing tests to extend: `src/app/__tests__/bridza-run.test.js:418`
+  (`describe("finalize → merge conflict")`), which currently *asserts* the manual
+  outcome (`:440` `expect(r.conflict).toBe(true)`) and will need a no-tool case
+  kept plus AI-resolved cases added.
+- Keep the escape hatches: the VS Code handoff and Abort must survive as the
+  fallback when the agent declines or the resolution looks wrong. The user asked
+  for AI *first*, not AI *only*.
+- `pendingConflict` / re-entrancy (`:1121-1132`) must keep working — an AI attempt
+  that half-resolves must not strand a worktree that a second Finalize press then
+  trample. `:1193` ("NEVER `cleanup()` here") still applies.
+- `node_modules` is absent in this worktree — install before running the suite.
 
 **Nothing was fixed in this stage.**
