@@ -18,5 +18,48 @@
   "routing": {},
   "status": "in-progress",
   "finalized": false,
-  "tracking": {}
+  "tracking": {
+    "repro": {
+      "status": "done",
+      "seconds": 306,
+      "runs": [
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: When opening a task or card, it should not auto-advance for the first step.\n\nWhen I open a task, it should not auto-advance just by opening it. Once I start it, it should auto-advance the stages in it. If auto-advance is enabled, I mean by default it is enabled, but if it is turned off, it should not auto-advance. But auto-advance only works when going from any task which is not the first task. You cannot auto-advance to the first task.\n Thank you.",
+          "startedAt": "2026-09-19T05:12:17.764Z",
+          "status": "running"
+        },
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: When opening a task or card, it should not auto-advance for the first step.\n\nWhen I open a task, it should not auto-advance just by opening it. Once I start it, it should auto-advance the stages in it. If auto-advance is enabled, I mean by default it is enabled, but if it is turned off, it should not auto-advance. But auto-advance only works when going from any task which is not the first task. You cannot auto-advance to the first task.\n Thank you.\n\nBy auto advance, I don't mean the configuration, I mean it should not auto start. It should have the configuration auto advance by default, but when I open the card, it should not auto start at any steps.",
+          "startedAt": "2026-09-19T05:14:24.227Z",
+          "status": "running"
+        },
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: When opening a task or card, it should not auto-advance for the first step.\n\nWhen I open a task, it should not auto-advance just by opening it. Once I start it, it should auto-advance the stages in it. If auto-advance is enabled, I mean by default it is enabled, but if it is turned off, it should not auto-advance. But auto-advance only works when going from any task which is not the first task. You cannot auto-advance to the first task.\n Thank you.\n\nBy auto advance, I don't mean the configuration, I mean it should not auto start. It should have the configuration auto advance by default, but when I open the card, it should not auto start at any steps.",
+          "startedAt": "2026-09-19T05:18:42.671Z",
+          "status": "running"
+        },
+        {
+          "tool": "claude",
+          "model": "sonnet",
+          "prompt": "Task: When opening a task or card, it should not auto-advance for the first step.\n\nWhen I open a task, it should not auto-advance just by opening it. Once I start it, it should auto-advance the stages in it. If auto-advance is enabled, I mean by default it is enabled, but if it is turned off, it should not auto-advance. But auto-advance only works when going from any task which is not the first task. You cannot auto-advance to the first task.\n Thank you.\n\nBy auto advance, I don't mean the configuration, I mean it should not auto start. It should have the configuration auto advance by default, but when I open the card, it should not auto start at any steps.",
+          "startedAt": "2026-09-19T05:18:53.516Z",
+          "status": "done",
+          "finishedAt": "2026-09-19T05:21:42.999Z",
+          "exit": 0,
+          "files": [
+            ".bridza/pipelines/engineering/when-opening-a-task-or-card-it-should/repro/outputs/repro.md"
+          ],
+          "sessionId": null,
+          "error": null,
+          "log": "$ claude -p \"Task: When opening a task or card, it should not auto-advance for the first step.\\n\\nWhen I open a task, it should not auto-advance just by opening it. Once I …\" --permission-mode acceptEdits --model sonnet --append-system-prompt \"You are a debugger. Reproduce the reported bug: find the failing path, capture exact steps/inputs and the observed vs expected behavior, and identify the roo…\"\nCan't get shell approval for running vitest in this session — the repro is fully grounded in code inspection instead (exact lines quoted above), which is sufficient for the doc.\n\nrepro.md written to `.bridza/pipelines/engineering/when-opening-a-task-or-card-it-should/repro/outputs/repro.md`. Root cause: mount-time `useEffect` in `src/app/features/task.jsx:234-249` calls `automate()` for any task with incomplete stages — including ones never started — with no server-side backstop either (`server/bridza-run.js:910-941` runs from stage index 0 unconditionally). No fix applied, per stage scope."
+        }
+      ]
+    }
+  }
 }
