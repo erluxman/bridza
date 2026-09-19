@@ -19,7 +19,7 @@ import {
   taskTimeline, branchExists, currentBranch, git, taskBranchName, parseDiff, commitDiff, branchDiff, workingDiff,
   resolveRunnableTool, DEFAULT_STAGE_PROMPT, readTaskFile, saveTaskFile,
   finishConflict, abortConflict, pendingConflict, conflictedFiles,
-  taskTarget, listBranches,
+  taskTarget, listBranches, createPR,
 } from "../../../server/bridza-run.js";
 import { rel, CLI_TOOLS } from "../../../core/domain.js";
 
@@ -676,3 +676,70 @@ describe("target branch — where each task's work lands", () => {
 
 // Task archive state moved to the root .bridza/refs.json so it syncs between
 // devices — its tests live in bridza-store.test.js ("task archive state").
+
+// createPR reads the task's own title/context and publishes the branch before
+// asking GitHub for the PR. A recording `gh` stub on PATH makes both halves
+// observable without a network or a real gh; the push lands in a local bare
+// repo wired in as origin's PUSH url, while the fetch url stays the GitHub one
+// createPR needs to recognise the remote.
+describe("createPR — title, body and the pushed branch", () => {
+  const PIPELINE = "engineering", TASK = "demo-task", BRANCH = "bridza/engineering/demo-task";
+  const TITLE = "Demo task title from metadata";
+  const BODY = "The real description that belongs in the PR body.";
+  let origin, ghLog, savedPath;
+
+  beforeEach(() => {
+    savedPath = process.env.PATH;
+
+    origin = tmp("bridza-origin-");
+    execFileSync("git", ["init", "--bare", "-b", "main"], { cwd: origin });
+    git(root, ["remote", "add", "origin", "git@github.com:acme/demo.git"]);
+    git(root, ["remote", "set-url", "--push", "origin", origin]);
+
+    // the task as createTask writes it: folder padded with its #ref, plain id inside
+    const tdir = path.join(root, rel.task(PIPELINE, "00000042-" + TASK));
+    fs.mkdirSync(tdir, { recursive: true });
+    fs.writeFileSync(path.join(tdir, "metadata.json"), JSON.stringify({
+      v: 1, id: TASK, pipeline: PIPELINE, title: TITLE, ref: 42, branch: BRANCH, target: "main",
+    }, null, 2) + "\n");
+    fs.writeFileSync(path.join(tdir, "context.md"), `# ${TITLE}\n\n${BODY}\n`);
+    git(root, ["add", "-A"]);
+    git(root, ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-m", "task 42"]);
+    git(root, ["branch", BRANCH]);
+
+    ghLog = path.join(tmp("bridza-gh-"), "calls.log");
+    const binDir = tmp("bridza-bin-");
+    fs.writeFileSync(path.join(binDir, "gh"), `#!/bin/sh
+printf '%s\\n' "$*" >> ${JSON.stringify(ghLog)}
+[ "$2" = create ] && { echo https://github.com/acme/demo/pull/7; exit 0; }
+exit 1
+`, { mode: 0o755 });
+    process.env.PATH = binDir + ":" + savedPath;
+  });
+  afterEach(() => { process.env.PATH = savedPath; });
+
+  const ghArgs = () => fs.readFileSync(ghLog, "utf8").split("\n").find((l) => l.startsWith("pr create")) || "";
+
+  it("titles the PR from metadata.json and bodies it from context.md", () => {
+    const r = createPR(root, PIPELINE, TASK, "main");
+    expect(r).toEqual({ ok: true, url: "https://github.com/acme/demo/pull/7" });
+    // the regression: the #ref-padded folder resolves, so neither falls back to the slug
+    expect(ghArgs()).toContain("--title " + TITLE);
+    expect(ghArgs()).toContain("--body " + BODY);
+    expect(ghArgs()).not.toContain("--title " + TASK);
+  });
+
+  it("pushes the task branch to origin so GitHub has a head to open against", () => {
+    expect(git(root, ["ls-remote", "--heads", origin, BRANCH]).trim()).toBe("");
+    expect(createPR(root, PIPELINE, TASK, "main").ok).toBe(true);
+    expect(git(root, ["ls-remote", "--heads", origin, BRANCH])).toContain(BRANCH);
+  });
+
+  it("reports the push failure instead of a confusing gh error", () => {
+    git(root, ["remote", "set-url", "--push", "origin", path.join(origin, "nope")]);
+    const r = createPR(root, PIPELINE, TASK, "main");
+    expect(r.ok).toBe(false);
+    expect(r.error).toMatch(/could not push bridza\/engineering\/demo-task to origin/);
+    expect(fs.existsSync(ghLog)).toBe(false);                  // gh was never reached
+  });
+});

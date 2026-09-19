@@ -1557,13 +1557,22 @@ export function createPR(root, pipeline, task, targetBranch) {
   } catch (e) { return { ok: false, error: "no remote origin configured" }; }
 
   const target = targetBranch || taskTarget(root, pipeline, task);
-  let title = task, body = "";
+  // The PR describes the TASK: its title and its written context. Both are read
+  // through readTaskField — branch tip first, working tree as the fallback — so
+  // the task's real folder name (#ref-prefixed) resolves like everywhere else.
+  let title = safeRef(task), body = "";
   try {
-    const meta = JSON.parse(fs.readFileSync(path.join(root, DATA_DIR, rel.taskMeta(pipeline, task)), "utf8"));
+    const meta = JSON.parse(readTaskField(root, pipeline, task, rel.taskMeta) || "{}");
     if (meta.title) title = meta.title;
-    const ctx = fs.readFileSync(path.join(root, DATA_DIR, rel.taskContext(pipeline, task)), "utf8").trim();
-    if (ctx) body = ctx.replace(/^\s*#.*\n+/, "").slice(0, 2000);
-  } catch (e) { /* no metadata */ }
+  } catch (e) { /* unparseable metadata — the task id still names the PR */ }
+  const ctx = readTaskField(root, pipeline, task, rel.taskContext).trim();
+  if (ctx) body = ctx.replace(/^\s*#.*\n+/, "").slice(0, 2000);
+
+  // GitHub can only open a PR for a branch it has seen, and nothing else in
+  // bridza ever pushes a task branch — publish it here, before asking for the
+  // PR. Network call: the default 15s git timeout is too tight for a push.
+  try { git(root, ["push", "-u", "origin", branch], { timeout: 120000 }); }
+  catch (e) { return { ok: false, error: "could not push " + branch + " to origin: " + firstLine(String((e && e.stderr) || (e && e.message) || e)) }; }
 
   if (ghAvailable) {
     try {
@@ -1574,7 +1583,9 @@ export function createPR(root, pipeline, task, targetBranch) {
     try {
       const args = ["pr", "create", "--base", target, "--head", branch];
       if (title) args.push("--title", title);
-      if (body) args.push("--body", body);
+      // Always pass --body: with stdin ignored, gh has no TTY to prompt on and
+      // refuses to run when the body is merely absent.
+      args.push("--body", body);
       const out = execFileSync("gh", args, { encoding: "utf8", cwd: root, stdio: ["ignore", "pipe", "pipe"] });
       const urlMatch = out.match(/https:\/\/github\.com\/[^\/]+\/[^\/]+\/pull\/\d+/);
       return { ok: true, url: urlMatch ? urlMatch[0] : out.trim() };
