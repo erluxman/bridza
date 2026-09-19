@@ -18,5 +18,27 @@
   "routing": {},
   "status": "in-progress",
   "finalized": false,
-  "tracking": {}
+  "tracking": {
+    "repro": {
+      "status": "done",
+      "seconds": 206,
+      "runs": [
+        {
+          "tool": "claude",
+          "model": null,
+          "prompt": "Task: display terminal despite not being in the visual negation of that ticket or task",
+          "startedAt": "2026-09-19T18:46:17.040Z",
+          "status": "done",
+          "finishedAt": "2026-09-19T18:49:43.031Z",
+          "exit": 0,
+          "files": [
+            "repro.md"
+          ],
+          "sessionId": null,
+          "error": null,
+          "log": "$ claude -p \"Task: display terminal despite not being in the visual negation of that ticket or task\" --permission-mode acceptEdits --append-system-prompt \"You are a debugger. Reproduce the reported bug: find the failing path, capture exact steps/inputs and the observed vs expected behavior, and identify the roo…\"\n· model: TOOL DEFAULT (no --model/-m flag — claude's own config decides)\n`repro.md` written (repo root, overwrites task #37's). No fix applied.\n\n**Bug**: in-app terminal = React component; PTY lifetime tied to WebSocket tied to `useEffect` in conditionally-mounted `TermDrawer` → navigate away = shell killed.\n\n**Path**:\n- `src/app/features/task.jsx:72` — `setTaskView` forces `setShowTerm(false)` → unmount at `:385`\n- `src/app/features/term.jsx:76` — cleanup does `ws.close()` + `term.dispose()`\n- `server/bridge.js:149` — `ws.on(\"close\") → p.kill()` kills the shell spawned at `:137`\n\n**Repro steps**: open task → ⌨ Terminal → `cd src/app && echo marker-71 && sleep 600` → click Stages → click Terminal again.\n**Observed**: fresh login shell, no `marker-71`, cwd back at worktree root, `sleep` dead.\n**Expected**: shell alive in that dir, scrollback + cwd intact.\n\n4 more unmount paths: back-to-board (`App.jsx:115-119`), switching task (deps `[dir,pipeline,task]`, `term.jsx:77`), board terminal + open task (`board.jsx:55,133`), reload.\n\n**Root cause**: no session registry — spawned PTY is a closure-local in the upgrade handler, never keyed by `(dir,pipeline,task)`; unmount is treated identically to explicit close (✕ title literally says \"Close (kills the shell)\"). Also no scrollback retention server-side, no serialize addon. Codebase already solved same shape for run logs (`src/app/lib/autolog.js` module Map) — terminal got none.\n\n**Not executed**: no `node_modules` in worktree, `pnpm install` needs approval (session non-interactive), sandbox blocks main checkout's `node_modules` → no Playwright/WS harness run. Trace is source-read, single unbranched path. Existing e2e `e2e/ux-views.spec.js:264` only checks `.term-hd` visible → passes today, doesn't pin this."
+        }
+      ]
+    }
+  }
 }
