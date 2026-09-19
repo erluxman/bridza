@@ -51,9 +51,52 @@
       ],
       "any": []
     },
+    "engineering/merge-strategy-goal-ranking": {
+      "all": [],
+      "any": []
+    },
+    "engineering/merge-method-decision-adr": {
+      "all": [
+        "engineering/merge-strategy-goal-ranking"
+      ],
+      "any": []
+    },
+    "engineering/run-ledger-reachability-contract": {
+      "all": [
+        "engineering/merge-method-decision-adr"
+      ],
+      "any": []
+    },
+    "engineering/finalize-merge-style-surface": {
+      "all": [
+        "engineering/merge-method-decision-adr"
+      ],
+      "any": []
+    },
+    "engineering/task-branch-deletion-policy": {
+      "all": [
+        "engineering/run-ledger-reachability-contract"
+      ],
+      "any": []
+    },
+    "engineering/archive-tag-backfill-policy": {
+      "all": [
+        "engineering/run-ledger-reachability-contract"
+      ],
+      "any": []
+    },
+    "engineering/merge-strategy-acceptance-matrix": {
+      "all": [
+        "engineering/run-ledger-reachability-contract",
+        "engineering/task-branch-deletion-policy",
+        "engineering/finalize-merge-style-surface"
+      ],
+      "any": []
+    },
     "engineering/implement-merge-strategy": {
       "all": [
-        "engineering/define-merge-strategy"
+        "engineering/define-merge-strategy",
+        "engineering/merge-strategy-acceptance-matrix"
       ],
       "any": []
     },
@@ -102,6 +145,21 @@
       "needs": []
     },
     {
+      "id": "ms-merge-strategy-spec",
+      "title": "Merge strategy specification",
+      "due": "",
+      "tasks": [
+        "engineering/merge-strategy-goal-ranking",
+        "engineering/merge-method-decision-adr",
+        "engineering/run-ledger-reachability-contract",
+        "engineering/finalize-merge-style-surface",
+        "engineering/task-branch-deletion-policy",
+        "engineering/archive-tag-backfill-policy",
+        "engineering/merge-strategy-acceptance-matrix"
+      ],
+      "needs": []
+    },
+    {
       "id": "ms-better-merging",
       "title": "Better Merging Strategy",
       "due": "",
@@ -110,7 +168,9 @@
         "engineering/implement-merge-strategy",
         "engineering/verify-merge-strategy"
       ],
-      "needs": []
+      "needs": [
+        "ms-merge-strategy-spec"
+      ]
     },
     {
       "id": "ms-ay5tg",
@@ -369,6 +429,27 @@
     "engineering/define-merge-strategy": [
       "engineering/better-merging-strategy-to-reference"
     ],
+    "engineering/merge-strategy-goal-ranking": [
+      "engineering/define-merge-strategy"
+    ],
+    "engineering/merge-method-decision-adr": [
+      "engineering/define-merge-strategy"
+    ],
+    "engineering/run-ledger-reachability-contract": [
+      "engineering/define-merge-strategy"
+    ],
+    "engineering/finalize-merge-style-surface": [
+      "engineering/define-merge-strategy"
+    ],
+    "engineering/task-branch-deletion-policy": [
+      "engineering/define-merge-strategy"
+    ],
+    "engineering/archive-tag-backfill-policy": [
+      "engineering/define-merge-strategy"
+    ],
+    "engineering/merge-strategy-acceptance-matrix": [
+      "engineering/define-merge-strategy"
+    ],
     "engineering/implement-merge-strategy": [
       "engineering/better-merging-strategy-to-reference"
     ],
@@ -393,6 +474,13 @@
     "engineering/ui-ref-display": 3,
     "engineering/migration-existing-tasks": 4,
     "engineering/define-merge-strategy": 2,
+    "engineering/merge-strategy-goal-ranking": 2,
+    "engineering/merge-method-decision-adr": 3,
+    "engineering/run-ledger-reachability-contract": 3,
+    "engineering/finalize-merge-style-surface": 2,
+    "engineering/task-branch-deletion-policy": 2,
+    "engineering/archive-tag-backfill-policy": 2,
+    "engineering/merge-strategy-acceptance-matrix": 3,
     "engineering/implement-merge-strategy": 4,
     "engineering/verify-merge-strategy": 2,
     "engineering/highlight-running-task-in-sidebar": 2,

@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "id": "finalize-merge-style-surface",
+  "pipeline": "engineering",
+  "title": "Specify how merge style is chosen at finalize time",
+  "type": "subtask",
+  "status": "in-progress",
+  "finalized": false,
+  "stages": ["spec", "build", "review"],
+  "tracking": {}
+}

@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "id": "archive-tag-backfill-policy",
+  "pipeline": "engineering",
+  "title": "Policy for tasks already finalized under the squash default",
+  "type": "subtask",
+  "status": "in-progress",
+  "finalized": false,
+  "stages": ["spec", "build", "review"],
+  "tracking": {}
+}

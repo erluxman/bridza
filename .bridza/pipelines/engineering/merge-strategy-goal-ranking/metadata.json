@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "id": "merge-strategy-goal-ranking",
+  "pipeline": "engineering",
+  "title": "Rank the two merge goals: history noise vs reproducibility",
+  "type": "subtask",
+  "status": "in-progress",
+  "finalized": false,
+  "stages": ["spec", "build", "review"],
+  "tracking": {}
+}

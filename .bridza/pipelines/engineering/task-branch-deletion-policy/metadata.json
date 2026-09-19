@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "id": "task-branch-deletion-policy",
+  "pipeline": "engineering",
+  "title": "State the task-branch deletion policy explicitly",
+  "type": "subtask",
+  "status": "in-progress",
+  "finalized": false,
+  "stages": ["spec", "build", "review"],
+  "tracking": {}
+}

@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "id": "merge-strategy-acceptance-matrix",
+  "pipeline": "engineering",
+  "title": "Acceptance matrix the merge strategy is verified against",
+  "type": "subtask",
+  "status": "in-progress",
+  "finalized": false,
+  "stages": ["spec", "build", "review"],
+  "tracking": {}
+}

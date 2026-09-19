@@ -9,7 +9,44 @@
   "stages": [
     "dissect"
   ],
-  "tracking": {},
+  "tracking": {
+    "dissect": {
+      "status": "done",
+      "seconds": 349,
+      "runs": [
+        {
+          "tool": "claude",
+          "model": null,
+          "prompt": "Task: Define merging strategy specification\n\n## Intent\nSpecify the new merging strategy for reference branches to avoid losing commit context/comments while ensuring a clean merge.\n\n## Acceptance Criteria\n- [ ] Strategy documented in a design doc or spec.\n- [ ] Clear decision on merge method (e.g. non-fast-forward merge vs squash vs custom).\n- [ ] Per-run commits on a task branch REMAIN REACHABLE after finalize — via\n      `--no-ff`, or by tagging the pre-merge tip (e.g.\n      `bridza/archive/<pipeline>/<task>`) before a squash.\n      Rationale: a task's run ledger (`metadata.json` → `tracking[stage].runs`)\n      records the tool, prompt, exit code, changed files and **sha** of every\n      run. Today `finalizeTask` in `server/bridza-run.js` defaults to\n      `style = \"squash\"`, which collapses those commits, and\n      `deleteTask({ deleteBranch: true })` removes the ref outright. After\n      either, the ledger describes work that can no longer be checked out —\n      the record survives, the objects do not.\n- [ ] The spec states EXPLICITLY whether task branches are ever auto-deleted.\n      If they are, say plainly that post-finalize reproducibility is out of\n      scope; do not claim both.\n- [ ] The spec says which of the two problems it is optimising for — history\n      noise on the base branch (#23's complaint, and the branch-only task\n      `reduce-the-amount-of-commits-for-the`) versus reproducibility of what an\n      agent acted on — and how it trades them off. They pull in opposite\n      directions; picking one silently is how we got the squash default.\n\nMerge readiness — this task's change will be merged into the branch \"main\" (on finalize Bridza merges this task's branch into it). Make the change READY TO BE MERGED into \"main\": review the task's branch against that branch (`git diff main...HEAD`, `git merge-tree`), resolve or flag conflicts with it, make sure outputs and docs name \"main\" (not \"main\") where a landing branch matters, and state plainly in your review output whether the merge into \"main\" will be clean. A delivered task must be merge-ready into \"main\", not just done.",
+          "startedAt": "2026-09-19T17:03:41.857Z",
+          "status": "done",
+          "finishedAt": "2026-09-19T17:09:30.973Z",
+          "exit": 0,
+          "files": [
+            ".bridza/pipelines/engineering/archive-tag-backfill-policy/context.md",
+            ".bridza/pipelines/engineering/archive-tag-backfill-policy/metadata.json",
+            ".bridza/pipelines/engineering/finalize-merge-style-surface/context.md",
+            ".bridza/pipelines/engineering/finalize-merge-style-surface/metadata.json",
+            ".bridza/pipelines/engineering/merge-method-decision-adr/context.md",
+            ".bridza/pipelines/engineering/merge-method-decision-adr/metadata.json",
+            ".bridza/pipelines/engineering/merge-strategy-acceptance-matrix/context.md",
+            ".bridza/pipelines/engineering/merge-strategy-acceptance-matrix/metadata.json",
+            ".bridza/pipelines/engineering/merge-strategy-goal-ranking/context.md",
+            ".bridza/pipelines/engineering/merge-strategy-goal-ranking/metadata.json",
+            ".bridza/pipelines/engineering/run-ledger-reachability-contract/context.md",
+            ".bridza/pipelines/engineering/run-ledger-reachability-contract/metadata.json",
+            ".bridza/pipelines/engineering/task-branch-deletion-policy/context.md",
+            ".bridza/pipelines/engineering/task-branch-deletion-policy/metadata.json",
+            ".bridza/plan.json"
+          ],
+          "sessionId": null,
+          "error": null,
+          "log": "ntent into small, independently-deliverable sub-tasks that each satisfy INVEST (Independent, Ne…\"\n· model: TOOL DEFAULT (no --model/-m flag — claude's own config decides)\nBoard built. No stray files.\n\n## PLAN BOARD — 7 sub-tasks, 1 milestone, 17h\n\nSplit by **decision**, not by layer — each slice lands a spec section someone downstream can act on and be checked against.\n\n```\n                    ┌──────────────────────────────┐  ms-merge-strategy-spec\n  goal-ranking (2h) │ root: which problem wins     │\n        │           └──────────────────────────────┘\n        ▼\n  merge-method-decision-adr (3h)\n        ├────────────────────────┐\n        ▼                        ▼\n  run-ledger-reachability   finalize-merge-style\n  -contract (3h)            -surface (2h)\n        ├──────────┬─────────────┤\n        ▼          ▼             │\n  task-branch-  archive-tag-     │\n  deletion-     backfill-        │\n  policy (2h)   policy (2h)      │\n        └──────────┬─────────────┘\n                   ▼          (AND gate: reach + deletion + surface)\n      merge-strategy-acceptance-matrix (3h)\n                   ▼\n      implement-merge-strategy → verify-merge-strategy   [ms-better-merging]\n```\n\n| sub-task | est | closes AC |\n|---|---|---|\n| `merge-strategy-goal-ranking` | 2h | #5 — ranks noise vs reproducibility, sets the budget |\n| `merge-method-decision-adr` | 3h | #2 — one method + the `finalizeTask` default |\n| `run-ledger-reachability-contract` | 3h | #3 — `runs[].sha` stays reachable; archive-ref naming/timing |\n| `finalize-merge-style-surface` | 2h | the dead `style` knob nothing sends |\n| `task-branch-deletion-policy` | 2h | #4 — auto-delete yes/no, unhedged |\n| `archive-tag-backfill-policy` | 2h | already-squashed tasks |\n| `merge-strategy-acceptance-matrix` | 3h | #1 — Given/When/Then for implement+verify |\n\n**Sequencing rationale:** goal-ranking is the root because every other decision is a trade-off *against* it — that's precisely the step that got skipped when `squash` became the default by parameter inertia. Deletion-policy gates on reachability (not in parallel) because it can silently void that contract; acceptance-matrix AND-gates on all three so it can't be written against a half-decided spec.\n\n**Grounding found while dissecting** (baked into each `context.md` as file:line):\n- `src/app/features/task.jsx:179` posts no `style`, so `finalizeTask`'s `style = \"squash\"` default (`server/bridza-run.js:1100`) is the **only** path production ever takes — the knob at `server/bridge.js:330` is reachable but dead. That's now its own slice rather than a footnote.\n- `rebase` (`bridza-run.js:1178`) loses *both* goals — it rewrites the very shas the ledger recorded. Called out explicitly so it can't be picked as a compromise.\n- `deleteBranch` defaults to `false` (`server/bridza-store.js:888`), so most already-finalized tasks are still backfillable — which is what makes `archive-tag-backfill-policy` a real task and not a wish.\n\n**Plan.json merged, not overwritten:** existing 14 deps, 7 milestones and all `pos`/`sizes` preserved. Two deliberate edits to existing entries — `implement-merge-strategy` gained `merge-strategy-acceptance-matrix` alongside its existing dep, and `ms-better-merging` gained `needs: [ms-merge-strategy-spec]`. Verified: no dangling refs, no task in two milestones, all 7 have est + milestone + context link to the parent.\n\n**Merge into `main`: clean.** `git merge-tree --write-tree main <staged>` returned a tree with no conflict section. None of the 7 task dirs exist on `main`, and `.bridza/plan.json` is byte-identical between `main` and this branch's base, so the only modified file hasn't diverged. Work is staged, not committed — Bridza's finalize autocommits it (`bridza-run.js:1108-1119`).\n\nOne judgment call worth your review: I scoped `archive-tag-backfill-policy` in rather than dropping it. \"No backfill, losses accepted\" is an explicitly allowed outcome for that task — but it should be a decision on the board, not an omission."
+        }
+      ]
+    }
+  },
   "flow": "dissection",
-  "template": ""
+  "template": "",
+  "branch": "bridza/engineering/define-merge-strategy"
 }
