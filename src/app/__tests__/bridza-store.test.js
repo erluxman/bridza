@@ -67,7 +67,7 @@ describe("create pipeline + task", () => {
     const proj = readProject(root);
     expect(proj.initialized).toBe(true);
     expect(proj.pipelines.map((p) => p.id)).toEqual(["marketing"]);
-    expect(proj.pipelines[0].stages.map((s) => s.id)).toEqual(["research", "planning", "spec"]);
+    expect(proj.pipelines[0].stages.map((s) => s.id)).toEqual(["research", "planning", "spec", "squash"]);
     // committed only the pipeline's own file, nothing else
     expect(git(root, ["log", "-1", "--format=%s", "main"]).trim()).toMatch(/^bridza: add pipeline "Marketing" \(marketing\) · 3 stages$/);
   });
@@ -78,7 +78,7 @@ describe("create pipeline + task", () => {
     expect(r).toMatchObject({ ok: true, pipeline: "marketing", id: "task-506", branch: "bridza/marketing/task-506", committed: true });
     const task = readProject(root).pipelines[0].tasks[0];
     expect(task).toMatchObject({ id: "task-506", title: "Q3 launch", status: "in-progress", progress: 0 });
-    expect(task.stages).toEqual(["research", "planning", "spec"]);
+    expect(task.stages).toEqual(["research", "planning", "spec", "squash"]);   // squash is always the last stage
     expect(fs.existsSync(path.join(root, T.ctx("marketing", "task-506")))).toBe(true);
   });
 
@@ -175,7 +175,7 @@ describe("live tracking from the task branch tip", () => {
     expect(task.tracking.research.status).toBe("done");
     expect(task.tracking.research.runs[0]).toMatchObject({ prompt: "go", exit: 0 });
     expect(task.tracking.research.runs[0].files).toContain(`${T.outs("marketing", "task-506", "research")}/brief.md`);
-    expect(task.progress).toBe(33);                     // 1 of 3 stages done
+    expect(task.progress).toBe(25);                     // 1 of 4 stages done (research, planning, spec, squash)
     // main is untouched — the stage outputs live only on the task branch
     expect(fs.existsSync(path.join(root, ".bridza", "pipelines", "marketing", "task-506", "research", "outputs", "brief.md"))).toBe(false);
     expect(git(root, ["status", "--porcelain"]).trim()).toBe("");
@@ -193,7 +193,7 @@ describe("edit pipeline stage flow", () => {
     const r = savePipeline(root, { id: "marketing", stages });
     expect(r.ok).toBe(true);
     const p = readProject(root).pipelines[0];
-    expect(p.stages.map((s) => s.name)).toEqual(["Discovery", "Spec", "Sign-off"]);
+    expect(p.stages.map((s) => s.name)).toEqual(["Discovery", "Spec", "Sign-off", "Squash commits"]);
     expect(p.stages[0]).toMatchObject({ id: "research", systemPrompt: "Dig deep.", auto: true });
     expect(p.stages[0].outputs[0]).toMatchObject({ name: "findings.md", type: "doc" });
     expect(p.stages[2].id).toMatch(/^stage-/);            // generated id for the new stage
@@ -222,7 +222,7 @@ describe("multiple stage flows per pipeline", () => {
     expect(r.ok).toBe(true);
     const p = readProject(root).pipelines[0];
     expect(p.flows.map((f) => f.name)).toEqual(["Ticket", "Multi-ticket feature"]);
-    expect(p.stages.map((s) => s.id)).toEqual(["spec", "build", "dissect"]);   // union for id→def lookup
+    expect(p.stages.map((s) => s.id)).toEqual(["spec", "build", "squash", "dissect"]);   // union for id→def lookup
   });
 
   it("migrates legacy template pipelines to flows", () => {
@@ -235,7 +235,7 @@ describe("multiple stage flows per pipeline", () => {
     ] });
     const p = readProject(root).pipelines[0];
     expect(p.flows.map((f) => f.id)).toEqual(["feature", "bugfix"]);
-    expect(p.flows[1].stages.map((s) => s.id)).toEqual(["repro", "fix", "review"]);
+    expect(p.flows[1].stages.map((s) => s.id)).toEqual(["repro", "fix", "review", "squash"]);
   });
 
   it("task creation: flow is mandatory with several flows, recorded, and sets the stage list", () => {
@@ -246,7 +246,7 @@ describe("multiple stage flows per pipeline", () => {
     expect(r.ok).toBe(true);
     const task = readProject(root).pipelines[0].tasks[0];
     expect(task.flow).toBe("feature");
-    expect(task.stages).toEqual(["dissect"]);
+    expect(task.stages).toEqual(["dissect", "squash"]);
   });
 
   it("persists the judge flag and judgeStageId resolves it (flag > name heuristic > none)", () => {
@@ -505,7 +505,7 @@ describe("multiple stage flows per pipeline", () => {
     createPipeline(root, MARKETING);
     const r = createTask(root, { pipeline: "marketing", id: "t1", title: "T1" });
     expect(r.ok).toBe(true);
-    expect(readProject(root).pipelines[0].tasks[0].stages).toEqual(["research", "planning", "spec"]);
+    expect(readProject(root).pipelines[0].tasks[0].stages).toEqual(["research", "planning", "spec", "squash"]);
   });
 });
 

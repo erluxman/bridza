@@ -42,7 +42,7 @@ const tMeta = (tree, pipeline, task) => rel.taskMeta(pipeline, taskDirOn(tree, p
 it("running a stage keeps the task's flow and its stage list", async () => {
   await runStage(root, { tool: "claude", pipeline: "eng", task: "t1", stage: "repro" }, () => {});
   expect(theTask().flow).toBe("bugfix");
-  expect(theTask().stages).toEqual(["repro", "fix"]);
+  expect(theTask().stages).toEqual(["repro", "fix", "squash"]);
   const W = taskWorktree(root, "eng", "t1");
   expect(JSON.parse(git(W, ["show", "HEAD:" + tMeta(W, "eng", "t1")])).flow).toBe("bugfix");
 });
@@ -55,7 +55,7 @@ it("heals a branch whose committed metadata already lost the flow", async () => 
   fs.writeFileSync(f, JSON.stringify({ ...m, flow: "", stages: ["repro"] }));   // the old bug's output
   G(W, ["commit", "-am", "broken"]);
   expect(theTask().flow).toBe("bugfix");
-  expect(theTask().stages).toEqual(["repro", "fix"]);
+  expect(theTask().stages).toEqual(["repro", "fix", "squash"]);
   await runStage(root, { tool: "claude", pipeline: "eng", task: "t1", stage: "fix" }, () => {});
   expect(JSON.parse(git(W, ["show", "HEAD:" + tMeta(W, "eng", "t1")])).flow).toBe("bugfix");
 });

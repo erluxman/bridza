@@ -209,6 +209,22 @@ export function criticalPath(keys, gateOf, weightOf) {
   return { length: max, path };
 }
 
+// The mechanical last stage of EVERY flow: no tool, no prompt — it collapses
+// the task branch into one commit before the work lands on its target branch.
+export const SQUASH_STAGE = {
+  id: "squash", name: "Squash commits", kind: "squash", tool: "",
+  gate: "one commit ahead of target", systemPrompt: "",
+  outputs: [{ name: "one commit", note: "the whole branch, squashed" }],
+};
+// Append SQUASH_STAGE as the LAST stage of a list — of stage defs OR of stage
+// ids — moving it there if it's already somewhere else. Every stage list the
+// app shows passes through here, so built-in, user-edited and imported flows
+// all end the same way without any flow definition repeating the stage.
+export function withSquash(stages) {
+  const list = (stages || []).filter((s) => (typeof s === "string" ? s : s && s.id) !== SQUASH_STAGE.id);
+  return [...list, list.some((s) => typeof s === "string") ? SQUASH_STAGE.id : SQUASH_STAGE];
+}
+
 // ── stage flows: a pipeline carries one or MORE named stage flows ────────────
 // Each flow is an independent stage sequence { id, name, stages } (name
 // defaults to the pipeline's). Every task belongs to exactly one flow. Older
@@ -220,7 +236,7 @@ export function pipelineFlows(def) {
     return def.flows.map((f, i) => ({
       id: f.id || "flow-" + (i + 1),
       name: f.name || def.label || def.id || "Flow " + (i + 1),
-      stages: Array.isArray(f.stages) ? f.stages : [],
+      stages: withSquash(Array.isArray(f.stages) ? f.stages : []),
       // handoff: where a DELIVERED task of this flow continues — e.g. product
       // spec work hands off to engineering. The follow-on task is plan-gated
       // on this one, so you can't jump ahead before the source flow is done.
@@ -231,9 +247,9 @@ export function pipelineFlows(def) {
   const tpls = (def.templates || []).filter((t) => t && t.id);
   if (tpls.length) return tpls.map((t) => ({
     id: t.id, name: t.label || t.id,
-    stages: (t.stages || []).map((sid) => pool.find((s) => s.id === sid)).filter(Boolean),
+    stages: withSquash((t.stages || []).map((sid) => pool.find((s) => s.id === sid)).filter(Boolean)),
   }));
-  return [{ id: "main", name: def.label || def.id || "Flow", stages: pool }];
+  return [{ id: "main", name: def.label || def.id || "Flow", stages: withSquash(pool) }];
 }
 
 // One flat stage-def list across all flows (first occurrence of an id wins) —
@@ -269,7 +285,8 @@ export function judgeStageId(flow) {
 // handoff, so every flow really reviews against — and prepares a merge into —
 // the branch the change is going to land on.
 export function mergeGateStageId(flow) {
-  const st = (flow && flow.stages) || [];
+  // the mechanical squash stage is never the gate — it runs after the review
+  const st = ((flow && flow.stages) || []).filter((s) => s && s.id !== SQUASH_STAGE.id);
   const byName = st.find((s) => /review|release|merge/i.test((s.name || "") + " " + (s.id || "")));
   return byName ? byName.id : (st.length ? st[st.length - 1].id : null);
 }

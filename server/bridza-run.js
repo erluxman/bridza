@@ -13,7 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { DATA_DIR, taskBranchName, rel, safeRef, taskDirName, parseTaskDir, CLI_TOOLS, STARTER_PIPELINES, pipelineFlows, gateSatisfied } from "../core/domain.js";
+import { DATA_DIR, taskBranchName, rel, safeRef, taskDirName, parseTaskDir, CLI_TOOLS, STARTER_PIPELINES, pipelineFlows, gateSatisfied, SQUASH_STAGE } from "../core/domain.js";
 
 export { DATA_DIR, taskBranchName };
 
@@ -697,6 +697,81 @@ export function lastValidCommitBefore(W, order, sid) {
   return null;
 }
 
+// ── the squash stage (mechanical, no tool) ──────────────────────────────────
+// Collapse every commit the task branch carries ahead of its target into ONE,
+// folding any uncommitted worktree changes in with them: the tree is unchanged,
+// only history shrinks. It's the LAST stage of every flow precisely because it
+// erases the per-stage commit boundaries a stage re-run rewinds to.
+// Its subject deliberately avoids the `bridza(<pipeline>/<stage>):` form so
+// stageOfSubject never mistakes it for a stage commit.
+async function runSquashStage(root, body, emit) {
+  const { pipeline, task, stage, workingDir = ".", taskTitle, wallSeconds } = body || {};
+  const end = (obj) => { emit({ t: "end", ...obj }); return obj; };
+  const bad = validRef(pipeline, "pipeline") || validRef(task, "task") || validRef(stage, "stage");
+  if (bad) return end({ exit: 1, status: "failed", errorKind: "bad-ref", error: bad });
+  const blocked = blockedByPlan(root, pipeline, task);
+  if (blocked) return end({ exit: 1, status: "blocked", errorKind: "plan-gate", error: blocked });
+  let wt;
+  try { wt = ensureTaskWorktree(root, pipeline, task, { workingDir }); }
+  catch (e) { return end({ exit: 1, status: "failed", errorKind: "git", error: firstLine(e) }); }
+  if (!wt.ok) return end({ exit: 1, status: "failed", errorKind: "git", error: wt.error });
+  const W = wt.worktree, sid = safeRef(stage);
+  emit({ t: "meta", branch: wt.branch, worktree: W, pipeline: safeRef(pipeline), task: safeRef(task), stage: sid });
+
+  const startedAt = nowISO(), startMs = Date.now();
+  const prevSeconds = ((readTaskMeta(W, pipeline, task).tracking || {})[sid] || {}).seconds || 0;
+  // the run record, written into the worktree metadata so it rides INTO the
+  // squash commit — exactly like every other stage's record
+  const record = (status, extra) => {
+    const meta = readTaskMeta(W, pipeline, task);
+    if (taskTitle && !meta.title) meta.title = taskTitle;
+    if (!meta.branch) meta.branch = wt.branch;
+    if (!Array.isArray(meta.stages)) meta.stages = [];
+    if (!meta.stages.includes(sid)) meta.stages.push(sid);
+    const track = meta.tracking[sid] || (meta.tracking[sid] = { status: "idle", seconds: 0, runs: [] });
+    track.status = status;
+    track.seconds = Math.max(prevSeconds + Math.round((Date.now() - startMs) / 1000), Math.floor(Number(wallSeconds) || 0));
+    const run = { tool: "", model: null, prompt: "", startedAt, finishedAt: nowISO(), status,
+      exit: status === "done" ? 0 : 1, files: [], sessionId: null, error: null, ...extra };
+    const runs = track.runs || (track.runs = []);
+    if (runs.length && runs[runs.length - 1].startedAt === startedAt) runs[runs.length - 1] = run;
+    else runs.push(run);
+    writeTaskMeta(W, pipeline, task, meta);
+    try { fs.writeFileSync(path.join(W, rel.task(pipeline, taskDirOn(W, pipeline, task)), "README.md"), renderTaskReadme(meta)); }
+    catch (e) { /* readme is best-effort */ }
+  };
+
+  try {
+    const target = taskTarget(root, pipeline, task);
+    if (!branchExists(root, target)) throw new Error("target branch \"" + target + "\" doesn't exist");
+    const base = git(W, ["merge-base", target, "HEAD"]).trim();
+    if (!base) throw new Error("no merge-base with " + target);
+    const subjects = git(W, ["log", "--reverse", "--format=%s", base + "..HEAD"]).trim().split("\n").filter(Boolean);
+    if (subjects.length <= 1 && isClean(W)) {
+      emit({ t: "out", d: "already one commit ahead of " + target + " — nothing to squash\n" });
+      return end({ exit: 0, status: "done", branch: wt.branch, resultCommit: null, files: [], sessionId: null });
+    }
+    emit({ t: "out", d: "squashing " + subjects.length + " commit" + (subjects.length === 1 ? "" : "s") + " onto " + target + "\n" });
+    record("done", { log: "squashed " + subjects.length + " commits ahead of " + target });
+    const meta = readTaskMeta(W, pipeline, task);
+    const lines = [
+      `bridza: squash ${safeRef(pipeline)}/${safeRef(task)}${meta.ref ? " · #" + meta.ref : ""}`
+        + ` "${meta.title || taskTitle || safeRef(task)}" → ${target}`,
+      "", `Squashed ${subjects.length} commit${subjects.length === 1 ? "" : "s"}:`, "",
+      ...subjects.map((s) => "- " + s),
+    ];
+    git(W, ["add", "-A"]);                 // fold uncommitted work in with the commits
+    git(W, ["reset", "--soft", base]);     // history back to the target, tree + index kept
+    const c = commitWorktree(W, lines.join("\n"));
+    if (c.committed) emit({ t: "commit", phase: "result", sha: c.sha });
+    return end({ exit: 0, status: "done", branch: wt.branch, resultCommit: c.sha || null, files: [], sessionId: null });
+  } catch (e) {
+    const error = "squash failed: " + firstLine(e);
+    try { record("failed", { error }); } catch (e2) { /* tracking is best-effort on failure */ }
+    return end({ exit: 1, status: "failed", errorKind: "git", error, branch: wt.branch, resultCommit: null });
+  }
+}
+
 // Run one stage. Emits NDJSON-shaped events through `emit` and resolves with
 // the final end event (never rejects). The timeline:
 //   1. PROMPT commit — the run record (prompt, tool, model, startedAt) is
@@ -708,6 +783,8 @@ export function lastValidCommitBefore(W, order, sid) {
 //      prompt/result pair (history is never lost).
 // Events: {t:"meta"} {t:"out",d} {t:"cmd",cmd} {t:"commit",phase,sha} {t:"end",…}
 export function runStage(root, body, emit) {
+  // the squash stage is MECHANICAL — no tool is resolved and none is spawned
+  if (safeRef((body || {}).stage) === SQUASH_STAGE.id) return runSquashStage(root, body, emit);
   return new Promise((resolve) => {
     let ended = false;
     let runKey = null;

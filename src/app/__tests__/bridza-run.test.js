@@ -344,6 +344,108 @@ describe("full worktree checkout (runnable in parallel)", () => {
   });
 });
 
+// The mechanical last stage of every flow: N commits ahead of the target → 1,
+// with the tree untouched. No tool is resolved, so it works with none installed.
+describe("runStage — the squash stage", () => {
+  const squash = (body) => run({ stage: "squash", tool: "", ...body });
+  const aheadOfMain = () => {
+    const log = git(root, ["log", "--format=%s", "main..bridza/marketing/task-506"]).trim();
+    return log ? log.split("\n") : [];
+  };
+
+  it("collapses the branch to ONE commit with the work files intact, no tool spawned", async () => {
+    stub("echo one > a.txt");
+    await run({});
+    stub("echo two > b.txt");
+    await run({ stage: "build" });
+    expect(aheadOfMain()).toHaveLength(2);
+
+    delete process.env.BRIDZA_TOOL_OVERRIDE;             // nothing installed — squash still runs
+    const { events, end } = await squash({ taskTitle: "Q3 launch" });
+    expect(end).toMatchObject({ exit: 0, status: "done" });
+    expect(events.some((e) => e.t === "cmd")).toBe(false);          // no tool invocation
+    expect(events.filter((e) => e.t === "commit").map((e) => e.phase)).toEqual(["result"]);
+
+    const subjects = aheadOfMain();
+    expect(subjects).toHaveLength(1);
+    expect(subjects[0]).toBe('bridza: squash marketing/task-506 "Q3 launch" → main');
+    const body = git(root, ["log", "-1", "--format=%b", "bridza/marketing/task-506"]);
+    expect(body).toContain("bridza(marketing/task-506/research): done");   // squashed subjects, oldest first
+    expect(body.indexOf("/research)")).toBeLessThan(body.indexOf("/build)"));
+    // same files, only the run record moved — a.txt/b.txt survive untouched
+    const wt = taskWorktree(root, "marketing", "task-506");
+    expect(fs.readFileSync(path.join(wt, "a.txt"), "utf8")).toBe("one\n");
+    expect(fs.readFileSync(path.join(wt, "b.txt"), "utf8")).toBe("two\n");
+    expect(git(root, ["status", "--porcelain"]).trim()).toBe("");   // user's checkout untouched
+    // recorded like any other stage
+    const meta = JSON.parse(git(root, ["show", `bridza/marketing/task-506:${rel.taskMeta("marketing", "task-506")}`]));
+    expect(meta.tracking.squash).toMatchObject({ status: "done" });
+    expect(meta.stages).toContain("squash");
+  });
+
+  it("folds uncommitted worktree changes into the single commit", async () => {
+    stub("echo one > a.txt");
+    await run({});
+    const wt = taskWorktree(root, "marketing", "task-506");
+    fs.writeFileSync(path.join(wt, "hand-edit.txt"), "not committed\n");
+    const { end } = await squash({});
+    expect(end.status).toBe("done");
+    expect(aheadOfMain()).toHaveLength(1);
+    expect(git(wt, ["status", "--porcelain"]).trim()).toBe("");
+    expect(git(root, ["ls-tree", "-r", "--name-only", "bridza/marketing/task-506"])).toContain("hand-edit.txt");
+  });
+
+  it("a second run in a row is a no-op success", async () => {
+    stub("echo one > a.txt");
+    await run({});
+    stub("echo two > b.txt");
+    await run({ stage: "build" });
+    await squash({});
+    const head = git(root, ["rev-parse", "bridza/marketing/task-506"]).trim();
+    const { end } = await squash({});
+    expect(end).toMatchObject({ exit: 0, status: "done", resultCommit: null });
+    expect(git(root, ["rev-parse", "bridza/marketing/task-506"]).trim()).toBe(head);   // nothing changed
+  });
+
+  it("re-running an earlier stage after a squash stacks — squashing again collapses it back", async () => {
+    stub("echo one > a.txt");
+    await run({});
+    stub("echo two > b.txt");
+    await run({ stage: "build" });
+    await squash({});
+    stub("echo three > c.txt");
+    await run({ stage: "build" });
+    expect(aheadOfMain().length).toBeGreaterThan(1);
+    await squash({});
+    expect(aheadOfMain()).toHaveLength(1);
+    expect(git(root, ["ls-tree", "-r", "--name-only", "bridza/marketing/task-506"])).toContain("c.txt");
+  });
+
+  it("a missing target branch fails the run and leaves the branch history alone", async () => {
+    stub("echo one > a.txt");
+    await run({});
+    git(root, ["branch", "release-9.9", "main"]);
+    expect(retargetTask(root, "marketing", "task-506", { target: "release-9.9" }).ok).toBe(true);
+    git(root, ["branch", "-D", "release-9.9"]);                    // the target is gone when squash runs
+    const before = git(root, ["rev-parse", "bridza/marketing/task-506"]).trim();
+    const { end } = await squash({});
+    expect(end).toMatchObject({ exit: 1, status: "failed", errorKind: "git" });
+    expect(end.error).toMatch(/release-9\.9/);
+    expect(git(root, ["rev-parse", "bridza/marketing/task-506"]).trim()).toBe(before);
+    const wt = taskWorktree(root, "marketing", "task-506");
+    expect(JSON.parse(fs.readFileSync(path.join(wt, rel.taskMeta("marketing", "task-506")), "utf8")).tracking.squash.status).toBe("failed");
+  });
+
+  it("finalize still lands the squashed branch on main", async () => {
+    stub(`echo final > ${rel.stageOutputs("marketing", "task-506", "research")}/brief.md`);
+    await run({});
+    await squash({});
+    const r = finalizeTask(root, "marketing", "task-506", { style: "squash" });
+    expect(r.ok).toBe(true);
+    expect(fs.existsSync(path.join(root, ".bridza", "pipelines", "marketing", "task-506", "research", "outputs", "brief.md"))).toBe(true);
+  });
+});
+
 describe("finalize → merge into main", () => {
   it("squash-merges the task branch into main (in the user's clean checkout)", async () => {
     stub(`echo final > ${rel.stageOutputs("marketing", "task-506", "research")}/brief.md`);

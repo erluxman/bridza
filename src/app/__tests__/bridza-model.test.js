@@ -7,7 +7,7 @@
 import { describe, it, expect } from "vitest";
 import {
   safeRef, taskBranchName, gateSatisfied, criticalPath,
-  pipelineFlows, flattenFlows, judgeStageId, flowFitCheck, recommendFlow,
+  pipelineFlows, flattenFlows, judgeStageId, flowFitCheck, recommendFlow, withSquash, SQUASH_STAGE,
   SPEC_CATALOG, specLabel, specValues, withSpecs,
   FLOW_FILE_KIND, exportFlow, parseFlowFile,
   PIPELINE_FILE_KIND, exportPipeline, parsePipelineFile,
@@ -145,11 +145,24 @@ describe("criticalPath", () => {
 
 /* ───────────────────────── flow normalization ───────────────────────── */
 
+describe("withSquash", () => {
+  it("appends the squash stage last — to stage defs and to id lists alike", () => {
+    expect(withSquash([{ id: "a" }]).map((s) => s.id)).toEqual(["a", "squash"]);
+    expect(withSquash(["a", "b"])).toEqual(["a", "b", "squash"]);
+    expect(withSquash([])).toEqual([SQUASH_STAGE]);
+  });
+  it("never duplicates it and always MOVES it last", () => {
+    expect(withSquash(["squash", "a"])).toEqual(["a", "squash"]);
+    expect(withSquash(withSquash(["a"]))).toEqual(["a", "squash"]);
+  });
+});
+
 describe("pipelineFlows", () => {
   it("flows form: carries id, name (defaults), stages, next", () => {
     const fl = pipelineFlows({ label: "P", flows: [{ stages: [{ id: "s" }], next: { pipeline: "x", flow: "y" } }, { name: "B" }] });
     expect(fl[0]).toMatchObject({ id: "flow-1", name: "P", next: { pipeline: "x", flow: "y" } });
-    expect(fl[1]).toMatchObject({ id: "flow-2", name: "B", stages: [], next: null });
+    expect(fl[0].stages.map((s) => s.id)).toEqual(["s", "squash"]);
+    expect(fl[1]).toMatchObject({ id: "flow-2", name: "B", stages: [SQUASH_STAGE], next: null });
   });
   it("next requires BOTH pipeline and flow", () => {
     expect(pipelineFlows({ flows: [{ id: "f", next: { pipeline: "x" } }] })[0].next).toBe(null);
@@ -163,11 +176,22 @@ describe("pipelineFlows", () => {
     const fl = pipelineFlows(def);
     expect(fl).toHaveLength(1);
     expect(fl[0].id).toBe("t1");
-    expect(fl[0].stages.map((s) => s.id)).toEqual(["a", "c"]);   // unknown ids dropped
+    expect(fl[0].stages.map((s) => s.id)).toEqual(["a", "c", "squash"]);   // unknown ids dropped
   });
   it("plain stage list becomes one flow named after the pipeline", () => {
     const fl = pipelineFlows({ label: "Marketing", stages: [{ id: "s1" }] });
-    expect(fl).toEqual([{ id: "main", name: "Marketing", stages: [{ id: "s1" }] }]);
+    expect(fl).toEqual([{ id: "main", name: "Marketing", stages: [{ id: "s1" }, SQUASH_STAGE] }]);
+  });
+  it("EVERY flow — built-in, edited or imported — ends with the squash stage, exactly once", () => {
+    const flows = STARTER_PIPELINES.flatMap((p) => pipelineFlows(p).map((f) => [p.id + "/" + f.id, f]));
+    for (const [at, f] of flows) {
+      expect(f.stages[f.stages.length - 1], at + " doesn't end with squash").toEqual(SQUASH_STAGE);
+      expect(f.stages.filter((s) => s.id === SQUASH_STAGE.id).length, at + " has it twice").toBe(1);
+    }
+    // re-saving an edited flow (its own stages fed back in) keeps it last & single
+    const edited = pipelineFlows({ flows: [{ id: "f", stages: flows[0][1].stages.concat({ id: "extra", name: "Extra" }) }] })[0];
+    expect(edited.stages.map((s) => s.id).filter((id) => id === "squash")).toEqual(["squash"]);
+    expect(edited.stages[edited.stages.length - 1].id).toBe("squash");
   });
 });
 
@@ -346,6 +370,7 @@ describe("STARTER_PIPELINES integrity (the category catalog)", () => {
   it("every stage is fully specified: id, name, tool (known), systemPrompt, gate, outputs", () => {
     const tools = new Set(CLI_TOOLS.map((t) => t.id));
     for (const p of STARTER_PIPELINES) for (const f of pipelineFlows(p)) for (const s of f.stages) {
+      if (s.kind === "squash") continue;   // mechanical: no tool, no prompt
       const at = `${p.id}/${f.id}/${s.id}`;
       expect(s.id, at).toMatch(/^[a-z0-9-]+$/);
       expect(s.name, at).toBeTruthy();
@@ -358,9 +383,10 @@ describe("STARTER_PIPELINES integrity (the category catalog)", () => {
 
   it("every multi-stage flow has an EXPLICIT fit-judge stage", () => {
     for (const p of STARTER_PIPELINES) for (const f of pipelineFlows(p)) {
-      if (f.stages.length < 2) continue;
-      expect(f.stages.some((s) => s.judge === true), `${p.id}/${f.id} has no judge`).toBe(true);
-      expect(f.stages.filter((s) => s.judge).length, `${p.id}/${f.id} has multiple judges`).toBe(1);
+      const stages = f.stages.filter((s) => s.kind !== "squash");   // mechanical, never judges
+      if (stages.length < 2) continue;
+      expect(stages.some((s) => s.judge === true), `${p.id}/${f.id} has no judge`).toBe(true);
+      expect(stages.filter((s) => s.judge).length, `${p.id}/${f.id} has multiple judges`).toBe(1);
     }
   });
 

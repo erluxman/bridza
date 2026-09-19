@@ -6,7 +6,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { DATA_DIR, rel, safeRef, shortTitle, taskSlug, taskDirName, parseTaskDir, pipelineFlows, flattenFlows } from "../core/domain.js";
+import { DATA_DIR, rel, safeRef, shortTitle, taskSlug, taskDirName, parseTaskDir, pipelineFlows, flattenFlows, withSquash } from "../core/domain.js";
 import { git, isGitRepo, branchExists, baseBranchName, ensureTaskBranch, taskBranchName, taskDirOn, taskDirAt, removeTaskWorktree, stopRuns, healTaskFlow, validRef } from "./bridza-run.js";
 
 const BEMAIL = "bridza@local";
@@ -518,9 +518,11 @@ export function readProject(root) {
       const defStages = allStages.map((s) => s.id);
       // flow/template tasks keep their own (subset) stage list; otherwise show
       // the FULL pipeline — upcoming steps are visible even before they run.
-      const stages = (meta.flow || meta.template) && (meta.stages || []).length
+      // withSquash: the squash step is always the last stage, so tasks already
+      // in flight gain it too — it isn't stored in their metadata
+      const stages = withSquash((meta.flow || meta.template) && (meta.stages || []).length
         ? meta.stages
-        : [...new Set([...(meta.stages || []), ...defStages])];
+        : [...new Set([...(meta.stages || []), ...defStages])]);
       const tr = meta.tracking || {};
       const done = stages.filter((s) => tr[s] && tr[s].status === "done").length;
       return {
