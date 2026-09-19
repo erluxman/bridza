@@ -18,5 +18,28 @@
   "routing": {},
   "status": "in-progress",
   "finalized": false,
-  "tracking": {}
+  "tracking": {
+    "spec": {
+      "status": "done",
+      "seconds": 85,
+      "runs": [
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: A shortcut to search among the tasks or cards on the Kanban.",
+          "startedAt": "2026-09-19T17:32:39.133Z",
+          "status": "done",
+          "finishedAt": "2026-09-19T17:34:03.719Z",
+          "exit": 0,
+          "files": [
+            "acceptance.md",
+            "spec.md"
+          ],
+          "sessionId": "ses_f4545ce43ffeLojiXX0WkRg5Yp",
+          "error": null,
+          "log": "$ opencode run --format json --dangerously-skip-permissions \"System instructions:\\nYou are a senior engineer. Write spec.md + acceptance.md from the task intent only. The smallest spec that answers what, why, and how we…\"\n· model: TOOL DEFAULT (no --model/-m flag — opencode's own config decides)\n\n\n\n· step · 17666 tokens\n\n\n\n· step · 19653 tokens\n\n\n\n· step · 22654 tokens\n\n\n\n· step · 23468 tokens\n\n\n\n· step · 24955 tokens\n\n\n\n· step · 25214 tokens\n\n\nDone. Created `spec.md` with the search shortcut design and `acceptance.md` with verification criteria.\n· step · 25271 tokens"
+        }
+      ]
+    }
+  }
 }
