@@ -1,8 +1,8 @@
-# ⏳ When the inbox is 0, show a confetti animation when I open the inbox
+# ✅ When the inbox is 0, show a confetti animation when I open the inbox
 
 `bridza/engineering/when-the-inbox-is-0-show-a-confetti`  ·  pipeline `engineering`
 
-`███████████░░░░░`  **2/3** stages  ·  4m 36s tracked  ·  in-progress
+`████████████████`  **3/3** stages  ·  14m 9s tracked  ·  🎉 all stages done
 
 ## At a glance
 
@@ -10,7 +10,7 @@
 |--:|-------|--------|------|--------|-----:|
 | 1 | spec | ✅ done | 1m 9s | 2 files | 1 |
 | 2 | build | ✅ done | 3m 27s | 3 files | 1 |
-| 3 | review | ⏳ idle | — | — | — |
+| 3 | review | ✅ done | 9m 33s | 1 file | 1 |
 
 ## The story
 
@@ -30,9 +30,13 @@
 
 <sub>opencode · session `ses_f452197e7ffeGz2kgZw7y981S8` · exit 0</sub>
 
-### 3. review — ⏳ idle
+### 3. review — ✅ done · 9m 33s
 
-_not run yet_
+**Asked** — Task: When the inbox is 0, show a confetti animation when I open the inbox When the inbox is 0, so confetti animation when I open the inbox. Merge readiness — this task's change will be merged into the branch "main" (on finalize Bridza merges this task's branch into it). Make the change READY TO BE 
+
+**Output** — `review.md`
+
+<sub>opencode · session `ses_f451e7060ffeBuThKOQ4f50B5S` · exit 0</sub>
 
 ---
 
