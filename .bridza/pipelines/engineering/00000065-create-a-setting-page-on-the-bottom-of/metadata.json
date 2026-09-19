@@ -18,5 +18,28 @@
   "routing": {},
   "status": "in-progress",
   "finalized": false,
-  "tracking": {}
+  "tracking": {
+    "spec": {
+      "status": "done",
+      "seconds": 98,
+      "runs": [
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: create a setting page on the bottom of left navigation bar",
+          "startedAt": "2026-09-19T18:14:10.637Z",
+          "status": "done",
+          "finishedAt": "2026-09-19T18:15:48.597Z",
+          "exit": 0,
+          "files": [
+            "acceptance.md",
+            "spec.md"
+          ],
+          "sessionId": "ses_f451fca03ffeQccrvo3J0b6ez2",
+          "error": null,
+          "log": "$ opencode run --format json --dangerously-skip-permissions \"System instructions:\\nYou are a senior engineer. Write spec.md + acceptance.md from the task intent only. The smallest spec that answers what, why, and how we…\"\n· model: TOOL DEFAULT (no --model/-m flag — opencode's own config decides)\n\n\n\n· step · 17644 tokens\nI'll examine the existing navigation structure and settings to write the spec.\n· step · 24924 tokens\n\n\nLet me check the existing spec and acceptance files:\n\n· step · 30201 tokens\n· step · 31641 tokens\n\n\nDone. Created:\n\n- **spec.md** — defines adding a Settings button at the bottom of the left sidebar navigation that opens the existing Settings modal\n- **acceptance.md** — checklist for sidebar footer, button interaction, and visual requirements\n\nThe implementation will extend the `Sidebar` component in `src/app/features/nav.jsx` to add a footer section with the settings button.\n· step · 32274 tokens"
+        }
+      ]
+    }
+  }
 }
