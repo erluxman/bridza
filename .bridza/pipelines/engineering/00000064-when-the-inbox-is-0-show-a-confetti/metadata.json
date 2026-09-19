@@ -18,5 +18,28 @@
   "routing": {},
   "status": "in-progress",
   "finalized": false,
-  "tracking": {}
+  "tracking": {
+    "spec": {
+      "status": "done",
+      "seconds": 69,
+      "runs": [
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: When the inbox is 0, show a confetti animation when I open the inbox",
+          "startedAt": "2026-09-19T18:10:59.856Z",
+          "status": "done",
+          "finishedAt": "2026-09-19T18:12:08.589Z",
+          "exit": 0,
+          "files": [
+            "acceptance.md",
+            "spec.md"
+          ],
+          "sessionId": "ses_f4522b347ffe0yXfFudrNb3GRu",
+          "error": null,
+          "log": "$ opencode run --format json --dangerously-skip-permissions \"System instructions:\\nYou are a senior engineer. Write spec.md + acceptance.md from the task intent only. The smallest spec that answers what, why, and how we…\"\n· model: TOOL DEFAULT (no --model/-m flag — opencode's own config decides)\n\n\n\n· step · 17646 tokens\n\n\n\n· step · 21968 tokens\n\n\n\n· step · 23058 tokens\n\n\n\n· step · 23669 tokens\n\n\n\n· step · 24594 tokens\n\n\n\n· step · 24691 tokens\n\n\nDone. Created `spec.md` and `acceptance.md` for the inbox zero confetti feature.\n· step · 24785 tokens"
+        }
+      ]
+    }
+  }
 }

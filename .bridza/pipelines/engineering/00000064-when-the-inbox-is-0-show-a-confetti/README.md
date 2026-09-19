@@ -2,21 +2,25 @@
 
 `bridza/engineering/when-the-inbox-is-0-show-a-confetti`  ·  pipeline `engineering`
 
-`░░░░░░░░░░░░░░░░`  **0/3** stages  ·  — tracked  ·  in-progress
+`█████░░░░░░░░░░░`  **1/3** stages  ·  1m 9s tracked  ·  in-progress
 
 ## At a glance
 
 | # | Stage | Status | Time | Output | Runs |
 |--:|-------|--------|------|--------|-----:|
-| 1 | spec | ⏳ idle | — | — | — |
+| 1 | spec | ✅ done | 1m 9s | 2 files | 1 |
 | 2 | build | ⏳ idle | — | — | — |
 | 3 | review | ⏳ idle | — | — | — |
 
 ## The story
 
-### 1. spec — ⏳ idle
+### 1. spec — ✅ done · 1m 9s
 
-_not run yet_
+**Asked** — Task: When the inbox is 0, show a confetti animation when I open the inbox
+
+**Output** — `acceptance.md`, `spec.md`
+
+<sub>opencode · session `ses_f4522b347ffe0yXfFudrNb3GRu` · exit 0</sub>
 
 ### 2. build — ⏳ idle
 
