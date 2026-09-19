@@ -11,5 +11,7 @@
     "fix",
     "fix-review"
   ],
-  "tracking": {}
+  "tracking": {},
+  "flow": "bugfix",
+  "template": ""
 }
