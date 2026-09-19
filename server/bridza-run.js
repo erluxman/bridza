@@ -12,7 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync, spawn } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import { DATA_DIR, taskBranchName, rel, safeRef, CLI_TOOLS, STARTER_PIPELINES, pipelineFlows, gateSatisfied } from "../core/domain.js";
 
 export { DATA_DIR, taskBranchName };
@@ -1097,6 +1097,87 @@ function aiCommitMessage(wt) {
   return null;
 }
 
+// How long the agent gets to resolve a conflicted merge. Much longer than
+// aiCommitMessage's 90s: this one reads both sides, reasons about them and
+// writes the files back. `BRIDZA_AI_MERGE=0` turns the whole attempt off.
+const AI_MERGE_TIMEOUT = Number(process.env.BRIDZA_AI_MERGE_TIMEOUT || 300000);
+
+// Markers survive `git add` — staging a file that still says `<<<<<<<` clears
+// its unmerged (U) status without resolving anything, so the index alone can
+// LIE about a resolution. Content is the truth. Only the bracket markers are
+// checked, never `=======`: that one is a legitimate line in prose/markdown.
+export function hasConflictMarkers(dir, files) {
+  return (files || []).some((f) => {
+    try { return /^(<{7}|>{7})([ \t].*)?$/m.test(fs.readFileSync(path.join(dir, f), "utf8")); }
+    catch (e) { return false; }   // unreadable/deleted — a deletion is a legitimate resolution
+  });
+}
+
+// Content fingerprint of one file in the paused merge; null when it isn't there
+// (a deletion, which IS a resolution). Used to prove the agent actually touched
+// every conflicted file — the only check that catches a BINARY conflict, where
+// git leaves "ours" on disk and there are no markers to look for.
+const fileStamp = (dir, f) => {
+  try { return createHash("sha1").update(fs.readFileSync(path.join(dir, f))).digest("hex"); }
+  catch (e) { return null; }
+};
+
+// #49 — the ONE place finalize hands real work to an agent. git has stopped
+// mid-merge with the markers on disk, which is exactly the input a coding CLI
+// is good at, so ask it before asking the human. Runs with cwd = the paused
+// merge (the checkout in-place, or the `_finalize` worktree), so the agent also
+// picks up the repo's own merge guidelines (CLAUDE.md / AGENTS.md / CONTRIBUTING).
+// Returns { ok: true, tool, files } only when NOTHING is left unresolved.
+// `ok: false` is never an error — it means "hand it to the human", which is the
+// caller's existing behaviour.
+export function aiResolveConflict(mwt, files, { timeout = AI_MERGE_TIMEOUT } = {}) {
+  if (!files || !files.length) return { ok: false, reason: "no-conflict" };
+  if (process.env.BRIDZA_AI_MERGE === "0") return { ok: false, reason: "disabled" };
+  const prompt = [
+    "A git merge in this working tree stopped with conflicts. Resolve it.",
+    "",
+    "Conflicted files:",
+    ...files.map((f) => "  - " + f),
+    "",
+    "Do this:",
+    "1. Read each file and work out what the merged content SHOULD be. Where the two sides are additive, keep BOTH; pick a side only where they genuinely contradict.",
+    "2. Follow this repository's own conventions and merge guidelines (CLAUDE.md, AGENTS.md, CONTRIBUTING.md) wherever they say anything relevant.",
+    "3. Remove every conflict marker (<<<<<<<, =======, >>>>>>>). None may remain.",
+    "4. `git add` each file you resolved.",
+    "",
+    "Do NOT commit. Do NOT run `git merge --continue`, `git merge --abort`, `rebase`, `reset`, `checkout` or `push`. Do NOT touch files outside the list above. Bridza commits the finished merge itself.",
+    "If you cannot work out the correct resolution for a file, leave its markers exactly as they are — a human takes it from there. Never guess.",
+  ].join("\n");
+  const before = files.map((f) => fileStamp(mwt, f));
+  for (const id of ["opencode", "claude"]) {
+    const tool = resolveTool(id);
+    if (!tool) continue;
+    try {
+      execFileSync(tool.bin, tool.args({ prompt, system: "", model: "" }), { cwd: mwt, encoding: "utf8", timeout, stdio: ["ignore", "pipe", "pipe"] });
+    } catch (e) {
+      // ENOENT = that agent isn't installed, so try the next one. Anything else
+      // means it RAN and failed (or timed out) — never stack a second agent on
+      // top of the half-edited files a first one left behind.
+      if (e && e.code === "ENOENT") continue;
+      return { ok: false, reason: "agent-failed", tool: id, error: firstLine(e) };
+    }
+    // Judge on CONTENT first and stage nothing until it passes: staging a file
+    // clears its unmerged (U) entry, and that entry is what VS Code's 3-way
+    // merge editor runs on. A half-done attempt must leave the conflict exactly
+    // as git left it for the human who gets it next. Every conflicted file must
+    // have CHANGED and hold no markers — an untouched file was never resolved,
+    // whatever the index says.
+    if (files.some((f, i) => fileStamp(mwt, f) === before[i])) return { ok: false, reason: "unresolved", tool: id };
+    if (hasConflictMarkers(mwt, files)) return { ok: false, reason: "unresolved", tool: id };
+    // markers gone → make the index agree with the disk (the agent may have
+    // edited without staging; `-A` also covers a file it resolved by deleting)
+    for (const f of files) { try { git(mwt, ["add", "-A", "--", f]); } catch (e) { /* gone or outside the tree */ } }
+    if (conflictedFiles(mwt).length) return { ok: false, reason: "unresolved", tool: id };
+    return { ok: true, tool: id, files };
+  }
+  return { ok: false, reason: "no-agent" };
+}
+
 export function finalizeTask(root, pipeline, task, { style = "squash", into, resolveMain, mainCommitMessage } = {}) {
   const branch = taskBranchName(pipeline, task);
   if (!isGitRepo(root)) return { ok: false, error: "not a git repository" };
@@ -1152,7 +1233,7 @@ export function finalizeTask(root, pipeline, task, { style = "squash", into, res
   }
 
   // 4) merge the branch into the target.
-  let mwt = root, cleanup = null;
+  let mwt = root, cleanup = null, msg = "";
   try {
     if (!inPlace) {
       mwt = path.join(worktreeBase(root), "_finalize");
@@ -1166,7 +1247,7 @@ export function finalizeTask(root, pipeline, task, { style = "squash", into, res
     let title = "", refNum = null;
     try { const m = JSON.parse(git(root, ["show", branch + ":" + rel.taskMeta(pipeline, task)])); if (m.title && m.title !== safeRef(task)) title = m.title; } catch (e) { /* no metadata */ }
     try { refNum = (JSON.parse(fs.readFileSync(path.join(root, DATA_DIR, "refs.json"), "utf8")).refs || {})[key] || null; } catch (e) { /* no refs yet */ }
-    const msg = [
+    msg = [
       `bridza: finalize ${key}${refNum ? ` · #${refNum}` : ""}${title ? ` "${title.slice(0, 50)}"` : ""} → ${target}`,
       "",
       `Merges task branch ${branch} into ${target} (${style}).`,
@@ -1192,7 +1273,24 @@ export function finalizeTask(root, pipeline, task, { style = "squash", into, res
       // `_finalize` worktree out-of-place) and hand the app the conflicted file
       // list + the directory to open. NEVER `cleanup()` here — that worktree is
       // the ONLY copy of the conflict.
-      return { ok: false, conflict: true, target, style, files, dir: mwt, autocommit, mainResolved };
+      //
+      // #49 — but AI FIRST, human as the FALLBACK. Let an agent try the merge
+      // git couldn't do before anyone is sent to VS Code. It resolves in place,
+      // so a success lands exactly where `finishConflict` expects it: the same
+      // path the "Finish merge" button drives, with the same guard (it refuses
+      // while anything is still unmerged). Anything short of a full resolution
+      // falls through to today's hand-off, untouched.
+      //
+      // Exception: a paused REBASE sits on a detached HEAD, where `finishConflict`
+      // commits the resolution off the target branch entirely. Never automate
+      // into that — hand it to the human exactly as today.
+      const ai = currentBranch(mwt) ? aiResolveConflict(mwt, files) : { ok: false, reason: "detached" };
+      if (ai.ok) {
+        const fin = finishConflict(root, { dir: mwt, pipeline, task, target, message: msg });
+        if (fin.ok) return { ok: true, target: fin.target, style, head: fin.head, autocommit, mainResolved, aiResolved: { tool: ai.tool, files } };
+        return { ok: false, conflict: true, target, style, files, dir: mwt, autocommit, mainResolved, ai: { ok: false, reason: "finish-failed", tool: ai.tool, error: fin.error } };
+      }
+      return { ok: false, conflict: true, target, style, files, dir: mwt, autocommit, mainResolved, ai };
     }
     if (cleanup) cleanup();
     return { ok: false, error: firstLine(e), autocommit, mainResolved };

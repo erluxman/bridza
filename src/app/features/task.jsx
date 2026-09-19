@@ -175,12 +175,21 @@ export function TaskDetail({ dir, proj, pipeline, task, tools, runningStages, on
   };
 
   const finalize = async (resolveMain, mainCommitMessage) => {
-    flash("finalizing… (committing any pending changes)", 8000);   // stays while opencode writes the message
+    // #49 — a conflicting merge now goes to an agent before it goes to a human,
+    // and that call can run for minutes. Say so, or the wait looks like a hang.
+    flash("finalizing… (committing pending changes, and letting an agent resolve any conflict)", 20000);
     const r = await api.finalize(dir, { pipeline: pipeline.id, task: task.id, resolveMain, mainCommitMessage });
-    if (r.conflict) { setConflict(r); flash(`merge conflict on ${r.target} — ${r.files.length} file${r.files.length === 1 ? "" : "s"} need resolving`, 5000); return; }
+    // `r.ai` = an agent was tried on this merge just now; without it the conflict
+    // was simply re-surfaced from an earlier attempt, so don't blame the agent.
+    if (r.conflict) {
+      const n = `${r.files.length} file${r.files.length === 1 ? "" : "s"}`;
+      setConflict(r);
+      flash(`merge conflict on ${r.target} — ${r.ai ? `the agent couldn't resolve ${n}, over to you` : `${n} need resolving`}`, 5000);
+      return;
+    }
     if (r.needsResolve) { setResolveOpen(true); flash("your checkout of main has uncommitted changes — review and resolve below", 4000); return; }
     setResolveOpen(false);
-    if (r.ok) { flash(r.autocommit ? `committed “${r.autocommit.message}” + merged → ${r.target}` : (r.mainResolved ? `${r.mainResolved.action === "stash" ? "stashed main" : "committed main"} + merged → ${r.target}` : `merged → ${r.target}`), 4800); onChange(); }
+    if (r.ok) { flash(r.aiResolved ? `${r.aiResolved.tool} resolved ${r.aiResolved.files.length} conflict${r.aiResolved.files.length === 1 ? "" : "s"} + merged → ${r.target}` : (r.autocommit ? `committed “${r.autocommit.message}” + merged → ${r.target}` : (r.mainResolved ? `${r.mainResolved.action === "stash" ? "stashed main" : "committed main"} + merged → ${r.target}` : `merged → ${r.target}`)), 4800); onChange(); }
     else flash(r.error, 4800);
   };
   const openVscode = async () => {
@@ -486,6 +495,19 @@ export function TaskDetail({ dir, proj, pipeline, task, tools, runningStages, on
   );
 }
 
+// #49 — the human is the FALLBACK now, so say what the agent already tried.
+// Keyed by the `ai.reason` finalize reports; no key = a conflict re-surfaced
+// from an earlier attempt (a second Finalize press never re-runs the agent).
+const AI_ATTEMPT = {
+  unresolved: "An agent tried this merge first and left the files it wasn't sure about.",
+  "agent-failed": "The agent crashed or timed out on this merge.",
+  "finish-failed": "The agent resolved the files but the merge couldn't be committed.",
+  "no-agent": "No CLI agent is installed, so nothing tried this merge automatically.",
+  detached: "This is a paused rebase — an agent can't land it safely, so it's over to you.",
+  disabled: "Agent-assisted merging is off (BRIDZA_AI_MERGE=0).",
+  default: "This merge is still paused.",
+};
+
 /* #15 — a merge hit a conflict. The reporter's ask: don't make the user drop to
    a terminal. Git is 'driven by the app' — the conflict is surfaced here, the
    user is handed off to VS Code with the parameters already set (a window on the
@@ -510,6 +532,7 @@ function ConflictDialog({ conflict, openInVscode, onFinish, onAbort, onClose }) 
         </div>
         <div style={{ padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
           <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>
+            {AI_ATTEMPT[(conflict.ai || {}).reason] || AI_ATTEMPT.default}{" "}
             The merge into <code className="mono">{conflict.target}</code> needs a decision on each file below.
             Open them in VS Code and pick what to keep — <b>Accept Current</b>, <b>Accept Incoming</b> or
             <b> Accept Both</b> — then finish the merge here. No terminal needed.
