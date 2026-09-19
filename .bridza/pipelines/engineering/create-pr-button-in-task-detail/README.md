@@ -1,8 +1,8 @@
-# ⏳ Create PR button in task detail alongside merge with main.
+# ✅ Create PR button in task detail alongside merge with main.
 
 `bridza/engineering/create-pr-button-in-task-detail`  ·  pipeline `engineering`
 
-`███████████░░░░░`  **2/3** stages  ·  11m 3s tracked  ·  in-progress
+`████████████████`  **3/3** stages  ·  14m 30s tracked  ·  🎉 all stages done
 
 ## At a glance
 
@@ -10,7 +10,7 @@
 |--:|-------|--------|------|--------|-----:|
 | 1 | spec | ✅ done | 1m 11s | 2 files | 1 |
 | 2 | build | ✅ done | 9m 52s | 4 files | 3 |
-| 3 | review | ⏳ idle | — | — | — |
+| 3 | review | ✅ done | 3m 27s | 1 file | 1 |
 
 ## The story
 
@@ -30,9 +30,13 @@
 
 <sub>opencode · session `ses_f45502789ffe6FY3KqWNQjY4Tq` · exit 0</sub>
 
-### 3. review — ⏳ idle
+### 3. review — ✅ done · 3m 27s
 
-_not run yet_
+**Asked** — Task: Create PR button in task detail alongside merge with main. along with merge to main button there should be a button called create PR if the github cli is already there then that button will directly create a PR if there it is there is not it will open that creates a pr link in a browser. Merge
+
+**Output** — `review.md`
+
+<sub>opencode · session `ses_f454715b4ffevZ0nfG0idxTkj8` · exit 0</sub>
 
 ---
 
