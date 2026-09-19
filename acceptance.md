@@ -1,24 +1,38 @@
-# Settings page in left navigation — Acceptance
+# Squash commits — Acceptance
 
-## Sidebar footer
+## Stage exists in every flow
 
-- [ ] Settings button appears at the bottom of the left sidebar
-- [ ] Button is visible even when pipeline list is scrolled
-- [ ] Button has a visual separator (border or spacing) from the scrollable content above
+- [ ] Every built-in flow (all pipelines) ends with a stage `squash` named "Squash commits"
+- [ ] A custom or imported flow also gets it as its last stage, without editing the flow
+- [ ] It appears exactly once per flow, always last, even if a flow is edited and saved again
+- [ ] A task created before this change shows "Squash commits" as its last stage
 
-## Button interaction
+## Squashing
 
-- [ ] Clicking "⚙ Settings" opens the Settings modal
-- [ ] Modal displays terminal settings (font family, font size, ligatures)
-- [ ] Settings modal is the same as before (existing functionality preserved)
-- [ ] Clicking "Save" closes modal and persists settings
-- [ ] Clicking "Cancel" or "X" closes modal without saving
+- [ ] Running the stage on a branch with N commits ahead of its target leaves exactly 1 commit ahead
+- [ ] The working tree / file contents after the squash are byte-identical to before
+- [ ] Uncommitted changes in the task worktree are folded into that single commit
+- [ ] The commit subject names the task (`bridza: squash <pipeline>/<task> · #<ref> "<title>" → <target>`) and the body lists the squashed commit subjects
+- [ ] Commits already on the target branch are untouched
 
-## Visual
+## Behaviour
 
-- [ ] Button uses the same styling as other sidebar items (`pipe` class)
-- [ ] Button shows "⚙ Settings" label
-- [ ] Footer area does not scroll with pipeline list
+- [ ] No AI tool is spawned for this stage (works with no tool installed)
+- [ ] Running it twice in a row succeeds; the second run changes nothing
+- [ ] Running an earlier stage after a squash adds commits on top; re-running squash collapses them back to one
+- [ ] Tracking records the stage as `done` and it appears in the task timeline like any other stage
+- [ ] It runs as part of "automate" (run all stages) as the final step
+
+## Failure handling
+
+- [ ] Missing target branch → stage fails with a clear error, branch history unchanged
+- [ ] Not a git repo / no merge-base → stage fails with a clear error, branch history unchanged
+- [ ] A failed run is recorded as failed in tracking (not silently done)
+
+## Downstream
+
+- [ ] `Finalize → main` after a squash still lands the work on the target branch
+- [ ] A PR created after a squash shows a single commit
 
 ## Verification commands
 

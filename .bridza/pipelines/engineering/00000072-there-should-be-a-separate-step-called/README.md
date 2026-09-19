@@ -1,24 +1,26 @@
-# 🔄 There should be a separate step called squashing commits that will merge all commits into single one commit which will…
+# ⏳ There should be a separate step called squashing commits that will merge all commits into single one commit which will…
 
 `bridza/engineering/there-should-be-a-separate-step-called`  ·  pipeline `engineering`
 
-`░░░░░░░░░░░░░░░░`  **0/3** stages  ·  — tracked  ·  in-progress
+`█████░░░░░░░░░░░`  **1/3** stages  ·  2m 39s tracked  ·  in-progress
 
 ## At a glance
 
 | # | Stage | Status | Time | Output | Runs |
 |--:|-------|--------|------|--------|-----:|
-| 1 | spec | 🔄 running | — | — | 1 |
+| 1 | spec | ✅ done | 2m 39s | 2 files | 1 |
 | 2 | build | ⏳ idle | — | — | — |
 | 3 | review | ⏳ idle | — | — | — |
 
 ## The story
 
-### 1. spec — 🔄 running
+### 1. spec — ✅ done · 2m 39s
 
 **Asked** — Task: There should be a separate step called squashing commits that will merge all commits into single one commit which will…
 
-<sub>claude · exit ?</sub>
+**Output** — `acceptance.md`, `spec.md`
+
+<sub>claude · exit 0</sub>
 
 ### 2. build — ⏳ idle
 

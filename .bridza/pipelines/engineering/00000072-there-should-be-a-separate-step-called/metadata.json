@@ -18,5 +18,28 @@
   "routing": {},
   "status": "in-progress",
   "finalized": false,
-  "tracking": {}
+  "tracking": {
+    "spec": {
+      "status": "done",
+      "seconds": 159,
+      "runs": [
+        {
+          "tool": "claude",
+          "model": null,
+          "prompt": "Task: There should be a separate step called squashing commits that will merge all commits into single one commit which will…",
+          "startedAt": "2026-09-19T18:48:15.055Z",
+          "status": "done",
+          "finishedAt": "2026-09-19T18:50:53.763Z",
+          "exit": 0,
+          "files": [
+            "acceptance.md",
+            "spec.md"
+          ],
+          "sessionId": null,
+          "error": null,
+          "log": "$ claude -p \"Task: There should be a separate step called squashing commits that will merge all commits into single one commit which will…\" --permission-mode acceptEdits --append-system-prompt \"You are a senior engineer. Write spec.md + acceptance.md from the task intent only. The smallest spec that answers what, why, and how we'll know it works — n…\"\n· model: TOOL DEFAULT (no --model/-m flag — claude's own config decides)\nWrote `spec.md` + `acceptance.md`.\n\n**What**: built-in mechanical stage `squash` / \"Squash commits\", last stage of every flow. Collapses all branch commits ahead of target into one, folds in uncommitted worktree changes. Tree unchanged.\n\n**Why**: each stage = 2 commits (`bridza(<p>/<stage>):` prompt + result). `finalizeTask` only squashes on its default style — `merge`/`rebase` styles and `createPR` (GitHub merge) push the whole stage history onto main.\n\n**How** (3 touch points):\n- `core/domain.js` — `SQUASH_STAGE` + `withSquash()`; `pipelineFlows()` appends it → covers built-in, custom, imported flows in one place.\n- `server/bridza-store.js` — wrap task stage resolution (~`bridza-store.js:521`) → in-flight tasks get it too.\n- `server/bridza-run.js` — `runStage()` intercepts before `resolveRunnableTool`, does `add -A` → `reset --soft <merge-base>` → commit. Plan gate, tracking, timeline, automate all unchanged.\n\nTwo non-obvious things baked in:\n- Squash commit subject must NOT use `bridza(<p>/<stage>):` form — `stageOfSubject` (`bridza-run.js:682`) would treat it as a stage commit and a later re-run would reset it away.\n- Accepted tradeoff: after squash, per-stage commit boundaries are gone, so re-running an earlier stage stacks instead of rewinding. That's why it's last.\n\nOut of scope: finalize/PR changes, auto-squash on finalize."
+        }
+      ]
+    }
+  }
 }
