@@ -2,14 +2,14 @@
 
 `bridza/engineering/auto-advance-chain-registry`  ·  pipeline `engineering`
 
-`█████░░░░░░░░░░░`  **1/3** stages  ·  1m 2s tracked  ·  in-progress
+`███████████░░░░░`  **2/3** stages  ·  10m 57s tracked  ·  in-progress
 
 ## At a glance
 
 | # | Stage | Status | Time | Output | Runs |
 |--:|-------|--------|------|--------|-----:|
 | 1 | spec | ✅ done | 1m 2s | 2 files | 1 |
-| 2 | build | ⏳ idle | — | — | — |
+| 2 | build | ✅ done | 9m 55s | 3 files | 1 |
 | 3 | review | ⏳ idle | — | — | — |
 
 ## The story
@@ -22,9 +22,13 @@
 
 <sub>claude · exit 0</sub>
 
-### 2. build — ⏳ idle
+### 2. build — ✅ done · 9m 55s
 
-_not run yet_
+**Asked** — Task: Auto-advance chain registry (server truth) ## What The server already tracks live per-stage runs in an in-process registry (`ACTIVE_RUNS` in `server/bridza-run.js`); it does NOT track the auto-advance chain that drives them. `automateTask` (`server/bridza-run.js`) loop-runs stages back-to-back
+
+**Output** — `server/bridge.js`, `server/bridza-run.js`, `src/app/__tests__/auto-advance-chain.test.js`
+
+<sub>opencode · session `ses_f45601d5effeN85JIqWKSPjoy3` · exit 0</sub>
 
 ### 3. review — ⏳ idle
 

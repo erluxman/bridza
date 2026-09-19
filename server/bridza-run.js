@@ -430,11 +430,27 @@ export function listActiveRuns() {
   return [...ACTIVE_RUNS.values()].map(({ kill, ...r }) => r);
 }
 
+// The in-process truth of what is AUTO-ADVANCING right now: one entry per task
+// (key "<pipeline>/<task>"), registered by automateTask before its first stage
+// and removed only when the chain ends (all done, failed, stopped, or aborted).
+// The `stop` flag is internal — stopRuns(pipeline, task) sets it so the loop
+// exits instead of starting the next stage; listActiveChains strips it.
+const ACTIVE_CHAINS = new Map();
+export function listActiveChains() {
+  return [...ACTIVE_CHAINS.values()].map(({ stop, ...c }) => c);
+}
+
 // Stop the live run(s) of a task (optionally one stage). SIGTERM the tool's
 // process; runStage's close handler then records the run as "stopped" and
 // commits the result, so the timeline shows the stop — not a phantom crash.
+// WITHOUT a stage argument this also stops an active auto-advance chain for the
+// task: the chain is marked stopped and the loop bails before the next stage.
 export function stopRuns(pipeline, task, stage) {
   const p = safeRef(pipeline), t = safeRef(task), s = stage ? safeRef(stage) : null;
+  if (!s) {
+    const chain = ACTIVE_CHAINS.get(p + "/" + t);
+    if (chain && chain.phase !== "stopped") { chain.phase = "stopped"; chain.stoppedAt = chain.stage; chain.stop = true; }
+  }
   let stopped = 0;
   for (const r of ACTIVE_RUNS.values()) {
     if (r.pipeline !== p || r.task !== t || (s && r.stage !== s)) continue;
@@ -907,39 +923,64 @@ export function runStage(root, body, emit) {
 // finished `done`/exit 0 — a failure stops the chain and reports where. Inner
 // stage events are forwarded (tagged `_stage`); the chain emits its own
 // {t:"automate"} progress events plus a single final {t:"end", automate:true}.
-export async function automateTask(root, body, emit) {
+// `runStageImpl` is injectable so tests drive the lifecycle without spawning a
+// tool. The chain registers right after the "start" emit, advances on every
+// stage/skip, and is deleted in the finally once the final end event is out.
+export async function automateTask(root, body, emit, runStageImpl = runStage) {
   const stages = Array.isArray(body && body.stages) ? body.stages : [];
   if (!stages.length) { emit({ t: "end", automate: true, exit: 1, error: "no stages to run" }); return { ok: false, results: [] }; }
   emit({ t: "automate", phase: "start", count: stages.length });
+  const first = stages[0] || {};
+  const key = safeRef(first.pipeline) + "/" + safeRef(first.task);
+  const chain = {
+    pipeline: safeRef(first.pipeline), task: safeRef(first.task),
+    stage: safeRef(first.stage || ""), index: 0, count: stages.length,
+    phase: "running", startedAt: nowISO(), stop: false,
+  };
+  ACTIVE_CHAINS.set(key, chain);
   const results = [];
-  for (let i = 0; i < stages.length; i++) {
-    const s = stages[i] || {};
-    const st = safeRef(s.stage);
-    // RESUME, never restart: the truth about what's done is the branch tip at
-    // THIS moment, not the client's snapshot (which can be stale — a stage that
-    // just finished, another window, a reopened task). Skip completed stages.
-    try {
-      const wt = ensureTaskWorktree(root, s.pipeline, s.task);
-      if (wt.ok) {
-        const meta = readTaskMeta(wt.worktree, s.pipeline, s.task);
-        if ((((meta.tracking || {})[st]) || {}).status === "done") {
-          emit({ t: "automate", phase: "skip", index: i, count: stages.length, stage: st, name: s.stageName || st });
-          results.push({ stage: st, status: "done", exit: 0, skipped: true, sessionId: null, resultCommit: null });
-          continue;
-        }
+  const ended = (obj) => emit({ t: "end", automate: true, ...obj, results });
+  try {
+    for (let i = 0; i < stages.length; i++) {
+      if (chain.stop) {
+        chain.phase = "stopped"; chain.stoppedAt = chain.stage;
+        ended({ exit: 1, stoppedAt: chain.stage, error: "stopped by user" });
+        return { ok: false, results };
       }
-    } catch (e) { /* can't read → just run the stage normally */ }
-    emit({ t: "automate", phase: "stage", index: i, count: stages.length, stage: st, name: s.stageName || st });
-    const res = await runStage(root, s, (ev) => { if (ev.t !== "end") emit({ ...ev, _stage: st }); });
-    results.push({ stage: st, status: res.status, exit: res.exit, sessionId: res.sessionId || null, resultCommit: res.resultCommit || null });
-    emit({ t: "automate", phase: "stage-done", index: i, stage: st, status: res.status, exit: res.exit, sessionId: res.sessionId || null });
-    if (res.status !== "done" || res.exit !== 0) {
-      emit({ t: "end", automate: true, exit: res.exit || 1, stoppedAt: st, error: res.error || ("stage " + st + " failed"), results });
-      return { ok: false, results };
+      const s = stages[i] || {};
+      const st = safeRef(s.stage);
+      chain.stage = st;
+      chain.index = i;
+      // RESUME, never restart: the truth about what's done is the branch tip at
+      // THIS moment, not the client's snapshot (which can be stale — a stage that
+      // just finished, another window, a reopened task). Skip completed stages.
+      try {
+        const wt = ensureTaskWorktree(root, s.pipeline, s.task);
+        if (wt.ok) {
+          const meta = readTaskMeta(wt.worktree, s.pipeline, s.task);
+          if ((((meta.tracking || {})[st]) || {}).status === "done") {
+            emit({ t: "automate", phase: "skip", index: i, count: stages.length, stage: st, name: s.stageName || st });
+            results.push({ stage: st, status: "done", exit: 0, skipped: true, sessionId: null, resultCommit: null });
+            continue;
+          }
+        }
+      } catch (e) { /* can't read → just run the stage normally */ }
+      emit({ t: "automate", phase: "stage", index: i, count: stages.length, stage: st, name: s.stageName || st });
+      const res = await runStageImpl(root, s, (ev) => { if (ev.t !== "end") emit({ ...ev, _stage: st }); });
+      results.push({ stage: st, status: res.status, exit: res.exit, sessionId: res.sessionId || null, resultCommit: res.resultCommit || null });
+      emit({ t: "automate", phase: "stage-done", index: i, stage: st, status: res.status, exit: res.exit, sessionId: res.sessionId || null });
+      if (res.status !== "done" || res.exit !== 0) {
+        chain.phase = "stopped";
+        chain.stoppedAt = st;
+        ended({ exit: res.exit || 1, stoppedAt: st, error: res.error || ("stage " + st + " failed") });
+        return { ok: false, results };
+      }
     }
+    ended({ exit: 0 });
+    return { ok: true, results };
+  } finally {
+    ACTIVE_CHAINS.delete(key);
   }
-  emit({ t: "end", automate: true, exit: 0, results });
-  return { ok: true, results };
 }
 
 // ── web terminal: run a shell command where the work lives ──────────────────
