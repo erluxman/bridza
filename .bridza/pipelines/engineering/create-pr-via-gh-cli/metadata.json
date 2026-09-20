@@ -14,5 +14,11 @@
   "tracking": {},
   "target": "better_merge_mechanism",
   "flow": "feature",
-  "template": ""
+  "template": "",
+  "routing": {
+    "spec": {
+      "tool": "claude",
+      "model": ""
+    }
+  }
 }
