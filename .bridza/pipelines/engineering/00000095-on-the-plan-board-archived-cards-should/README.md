@@ -1,8 +1,8 @@
-# ⏳ On the plan board, archived cards should not sit loose among the…
+# ✅ On the plan board, archived cards should not sit loose among the…
 
 `bridza/engineering/on-the-plan-board-archived-cards-should`  ·  pipeline `engineering`
 
-`███████████░░░░░`  **2/3** stages  ·  5m 52s tracked  ·  in-progress
+`████████████████`  **3/3** stages  ·  8m 3s tracked  ·  🎉 all stages done
 
 ## At a glance
 
@@ -10,7 +10,7 @@
 |--:|-------|--------|------|--------|-----:|
 | 1 | spec | ✅ done | 2m 8s | 2 files | 1 |
 | 2 | build | ✅ done | 3m 44s | 4 files | 2 |
-| 3 | review | ⏳ idle | — | — | — |
+| 3 | review | ✅ done | 2m 11s | 1 file | 1 |
 
 ## The story
 
@@ -30,9 +30,13 @@
 
 <sub>claude · session `dd16c677-ced5-4b55-a789-f99d8495e2a5` · exit 0</sub>
 
-### 3. review — ⏳ idle
+### 3. review — ✅ done · 2m 11s
 
-_not run yet_
+**Asked** — Task: On the plan board, archived cards should not sit loose among the… On the plan board, archived cards should not sit loose among the live ones and should not be grouped into milestones either. Put every archived card in its own box on the canvas — drawn like a milestone box, labelled as the arch
+
+**Output** — `review.md`
+
+<sub>opencode · session `ses_f40abf8b4ffeLHewgNTz7AqG5H` · exit 0</sub>
 
 ---
 
