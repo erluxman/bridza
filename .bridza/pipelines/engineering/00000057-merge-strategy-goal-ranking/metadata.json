@@ -1,0 +1,7 @@
+{
+  "v": 1,
+  "pipeline": "engineering",
+  "task": "merge-strategy-goal-ranking",
+  "tracking": {},
+  "target": "better_merge_mechanism"
+}
