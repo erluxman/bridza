@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "id": "allow-me-to-select-target-branch-from",
+  "pipeline": "engineering",
+  "title": "Allow me to select target branch from plan view.",
+  "ref": 85,
+  "type": "idea",
+  "flow": "feature",
+  "template": "",
+  "outputMode": "docs",
+  "branch": "bridza/engineering/allow-me-to-select-target-branch-from",
+  "target": "main",
+  "stages": [
+    "spec",
+    "build",
+    "review"
+  ],
+  "routing": {},
+  "status": "in-progress",
+  "finalized": false,
+  "tracking": {}
+}
