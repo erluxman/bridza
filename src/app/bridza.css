@@ -412,7 +412,7 @@ h1.task-title { flex: 1 1 auto; min-width: 8ch; white-space: nowrap; overflow: h
 @keyframes plan-pulse { 0%,100% { stroke-opacity: 1; } 50% { stroke-opacity: .35; } }
 .sel-box { fill: var(--accent); fill-opacity: .06; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 4; }
 
-.plan-edge path { fill: none; stroke: var(--line-2); stroke-width: 1.6; }
+.plan-edge path { fill: none; stroke: var(--line-2); stroke-width: 1.6; marker-end: url(#plan-arrow); }
 .plan-edge .via { fill: var(--line-2); }
 .plan-edge.hot path { stroke: #1f9d6b99; }
 .plan-edge.hot .via { fill: #1f9d6b99; }

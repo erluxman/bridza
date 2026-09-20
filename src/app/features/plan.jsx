@@ -495,6 +495,9 @@ export function PlanView({ dir, proj, runningTasks, onOpenTask, flash, collapsed
               <pattern id="plan-dots" width="22" height="22" patternUnits="userSpaceOnUse">
                 <circle cx="1.5" cy="1.5" r="1" fill="var(--line)" />
               </pattern>
+              <marker id="plan-arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto" markerUnits="userSpaceOnUse">
+                <path d="M 0 2 L 10 5 L 0 8 z" fill="context-stroke" />
+              </marker>
             </defs>
             <rect className="plan-board" width="100%" height="100%" fill="url(#plan-dots)" />
             <g transform={`translate(${view.x},${view.y}) scale(${view.k})`}>

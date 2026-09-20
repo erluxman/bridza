@@ -198,6 +198,8 @@ test("pipeline timeline gates downstream tasks; estimates weight the critical pa
 
   // the board shows it blocked; set a cost estimate and see it on the node + path
   await page.locator(".pipe", { hasText: "🗺 Plan" }).click();
+  await expect(page.locator("svg.plan-svg defs #plan-arrow")).toBeVisible();
+  await expect(page.locator(".plan-edge path").first()).toHaveCSS("marker-end", /plan-arrow/);
   const blocked = page.locator(".plan-node.blocked", { hasText: "Gated build" });
   await expect(blocked).toBeVisible();
   await blocked.click();
