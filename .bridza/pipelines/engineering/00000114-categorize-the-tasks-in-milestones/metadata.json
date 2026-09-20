@@ -21,5 +21,25 @@
   },
   "status": "in-progress",
   "finalized": false,
-  "tracking": {}
+  "tracking": {
+    "dissect": {
+      "status": "done",
+      "seconds": 293,
+      "runs": [
+        {
+          "tool": "claude",
+          "model": null,
+          "prompt": "Task: Categorize the tasks in milestones\n\nMerge readiness — this task's change will be merged into the branch \"main\" (on finalize Bridza merges this task's branch into it). Make the change READY TO BE MERGED into \"main\": review the task's branch against that branch (`git diff main...HEAD`, `git merge-tree`), resolve or flag conflicts with it, make sure outputs and docs name \"main\" (not \"main\") where a landing branch matters, and state plainly in your review output whether the merge into \"main\" will be clean. A delivered task must be merge-ready into \"main\", not just done.",
+          "startedAt": "2026-09-20T19:46:05.653Z",
+          "status": "done",
+          "finishedAt": "2026-09-20T19:50:58.337Z",
+          "exit": 0,
+          "files": [],
+          "sessionId": "946bff92-161b-4fe5-a930-b5e5a28bd905",
+          "error": null,
+          "log": "00000114-categorize-the-tasks-in-milestones/dissect/pro…\n· Bash python3 -c \"\n· Bash grep -rli \"milestone\" src core server --include=*.ts --include=*.tsx --include=*.js -l | …\n· Bash grep -rli \"milestone\" src core server 2>/dev/null | grep -v __tests__ | head -40; echo --…\n· Bash cat src/app/features/plan.jsx\nReading plan view code to see how unassigned tasks render and how milestones are edited today.\n· Bash sed -n 30,140p src/app/features/plan.jsx\n· Bash grep -n \"milestone\\|Milestone\\|999\\|unassigned\\|Unassigned\\|addMs\\|setMilestone\\|savePlan…\n· Bash sed -n 176,275p src/app/features/plan.jsx; echo ======; sed -n 464,500p src/app/features/…\n  ✖ Exit code 1\n· Bash sed -n 464,500p src/app/features/plan.jsx; echo \"=====SIDEBAR\"; sed -n 690,754p src/app/f…\n  ✖ Exit code 1\n· Bash python3 - <<'EOF'\nGot the picture: 77 tasks, 45 loose (not in any milestone). Now checking existing milestone members, box rendering, createTask's milestone wiring, and merge state vs main.\n· Bash python3 -c \"\n· Bash ls .bridza/pipelines/engineering/ | tail -20; echo ---; for t in organize-the-plan-board-…\n· Bash grep -n \"promote\" src/app/features/*.jsx src/app/api/client.js | head -12; echo ---; grep…\nNow writing the six sub-tasks (metadata + context) and merging deps/est/milestones into plan.json.\n· Bash set -e\nChecking a few ambiguous task contexts before assigning them, then merging plan.json.\n· Bash for t in ok-when-i-press-command-and-mouse-will every-task-when-they-are-converted-into s…\n· Bash python3 - <<'EOF'\nAll 83 tasks now sit in a milestone. Running the plan tests, writing the stage output note, and committing.\n· Bash npx vitest run src/app/__tests__/plan.test.js 2>&1 | tail -6; echo \"=====MERGE-TREE\"; git…\n· Bash npx vitest run src/app/__tests__/plan.test.js 2>&1 | grep -m3 -i \"cannot find\\|error\" ; l…\nWorktree has no installed deps, so vitest can't run here. I changed only `.bridza` data files, no code, so nothing under test moved. Writing the stage note and committing.\n· Bash rm -f vite.config.ts.timestamp-*.mjs\nPlan board done. Committed `3dec16c` on task branch.\n\n**Board result:** 45 loose tasks → 0. All 83 tasks now sit in a milestone.\n\n**6 new sub-tasks** (type subtask, spec → build → review), all in new milestone `ms-plan-board-milestones`:\n\n| id | slice | est |\n|---|---|---|\n| `plan-backlog-box` | unassigned tasks drawn inside one labelled Backlog box, like archive box | 3h |\n| `plan-drag-into-milestone` | drop card on milestone box → assign; drop outside → unassign | 5h |\n| `plan-bulk-assign-selection` | rubber-band selection → assign all / new milestone from selection / set est | 3h |\n| `plan-collapse-milestones` | fold milestone box into one module chip (done/n, ~h, due), persisted | 6h |\n| `task-milestone-picker-at-birth` | milestone dropdown in inbox Promote modal + task page | 4h |\n| `plan-agent-categorize-backlog` | agent proposes milestones for backlog; reviewable, app sole writer | 8h |\n\nOne dep only: agent-categorize waits on backlog-box. Rest independent.\n\n**Backlog categorised now** (direct ask). New milestones: `ms-git-history-hygiene` (needs git-merge), `ms-task-session-persistence` (needs agent-reliability), `ms-kanban-sidebar-tags`, `ms-plan-board-milestones`. Extended existing: git-merge (+10), auto-advance-transparency (+3), first-launch-delight (+5), numbered-folders (+2), create-pr (+1), agent-reliability (+1). Existing memberships untouched.\n\n**Flag:** #88 + #96 asked for exactly this categorisation. Now satisfied by this board → archive or fold into #114 on review.\n\n**Merge into `main`:** clean. `git merge-tree --write-tree main HEAD` → no conflicts. Branch touches only `.bridza/` (plan.json, 6 task folders, stage note). No code changed. Tests not run: worktree has no `node_modules`.\n\nStage note: `.bridza/pipelines/engineering/00000114-categorize-the-tasks-in-milestones/dissect/outputs/plan-board.md`. Left `metadata.json` + `prompts.md` uncommitted → Bridza's stage bookkeeping.\n· done · 21 turns · 291s · $2.7813"
+        }
+      ]
+    }
+  }
 }
