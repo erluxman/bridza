@@ -23,5 +23,28 @@
   },
   "status": "in-progress",
   "finalized": false,
-  "tracking": {}
+  "tracking": {
+    "spec": {
+      "status": "done",
+      "seconds": 77,
+      "runs": [
+        {
+          "tool": "claude",
+          "model": null,
+          "prompt": "Task: archived should not be just another section in the Kanban , It should be hidden and appear when we intentionally want…",
+          "startedAt": "2026-09-20T19:44:10.061Z",
+          "status": "done",
+          "finishedAt": "2026-09-20T19:45:27.162Z",
+          "exit": 0,
+          "files": [
+            ".bridza/pipelines/engineering/00000113-archived-should-not-be-just-another/spec/outputs/acceptance.md",
+            ".bridza/pipelines/engineering/00000113-archived-should-not-be-just-another/spec/outputs/spec.md"
+          ],
+          "sessionId": "26f2848b-b40b-4bff-b81c-6d230ac72209",
+          "error": null,
+          "log": "$ claude -p \"Task: archived should not be just another section in the Kanban , It should be hidden and appear when we intentionally want…\" --output-format stream-json --verbose --dangerously-skip-permissions --permission-mode acceptEdits --append-system-prompt \"You are a senior engineer. Write spec.md + acceptance.md from the task intent only. The smallest spec that answers what, why, and how we'll know it works — n…\"\n· model: TOOL DEFAULT (no --model/-m flag — claude's own config decides)\n· claude ready · claude-fable-5-1 · 74 tools\nWriting spec.md + acceptance.md for task #113. First checking task folder for full intent and where spec goes.\n· Bash D=.bridza/pipelines/engineering/00000113-archived-should-not-be-just-another && ls -la $D…\n· Bash D=.bridza/pipelines/engineering/00000113-archived-should-not-be-just-another && cat $D/co…\n· Bash for t in 00000095-on-the-plan-board-archived-cards-should 00000112-i-should-be-able-to-ch…\n  ✖ Exit code 1\n· Bash B=.bridza/pipelines/engineering; cat $B/00000095-on-the-plan-board-archived-cards-should/…\n· Bash grep -niE \"archiv\" src/app/features/board.jsx | head -40; echo \"--- App.jsx\"; grep -niE \"…\n· Bash O=.bridza/pipelines/engineering/00000113-archived-should-not-be-just-another/spec/outputs…\nDone. Both files written, no commit (bridge owns stage commits).\n\n**Wrote** to `.bridza/pipelines/engineering/00000113-.../spec/outputs/`:\n\n- `spec.md` — what/why/behaviour. Core: drop the `__archived__` column from Kanban (currently appended after Done in `src/app/features/board.jsx:21`), add `🗄 Archive · N` button in board top bar, right-side floating panel lists archived tasks for active pipeline with Restore. Reuses existing `setTaskArchived` API + flashes. Session-only open state. Out of scope: plan-board archive box (#95), pipeline archiving, bulk ops, storage changes.\n- `acceptance.md` — checklist grouped Board / Button / Panel / Regression. Notably flags `kanban-empty-columns.test.jsx` which currently expects an `\"Archived\"` column → must change.\n\n**One assumption flagged in spec:** sort order in panel = most-recently-archived first if timestamp exists, else `ref` desc. Build stage decides based on what store actually records.\n\nNext: build stage.\n· done · 7 turns · 74s · $0.8565"
+        }
+      ]
+    }
+  }
 }
