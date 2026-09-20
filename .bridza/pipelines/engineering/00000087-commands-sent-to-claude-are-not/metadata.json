@@ -18,5 +18,27 @@
   "routing": {},
   "status": "in-progress",
   "finalized": false,
-  "tracking": {}
+  "tracking": {
+    "repro": {
+      "status": "done",
+      "seconds": 151,
+      "runs": [
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: Commands sent to claude are not responding for some reason.",
+          "startedAt": "2026-09-20T10:28:33.214Z",
+          "status": "done",
+          "finishedAt": "2026-09-20T10:31:03.816Z",
+          "exit": 0,
+          "files": [
+            "repro.md"
+          ],
+          "sessionId": "ses_f41a3b89affe8oyFMG26dLfFBK",
+          "error": null,
+          "log": "$ opencode run --format json --dangerously-skip-permissions \"System instructions:\\nYou are a debugger. Reproduce the reported bug: find the failing path, capture exact steps/inputs and the observed vs expected behavior,…\"\n· model: TOOL DEFAULT (no --model/-m flag — opencode's own config decides)\n· step · 14128 tokens\n· step · 18834 tokens\n· step · 22143 tokens\n· step · 28605 tokens\n· step · 30137 tokens\n· step · 32639 tokens\n· step · 32940 tokens\n· step · 34605 tokens\n· step · 35583 tokens\n· step · 35696 tokens\n· step · 35781 tokens\n· step · 36214 tokens\n· step · 36376 tokens\n· step · 37075 tokens\n· step · 37417 tokens\n· step · 40150 tokens\n· step · 40666 tokens\n· step · 41919 tokens\n· step · 45692 tokens\n· step · 54837 tokens\nI have reproduced the bug and written the reproduction report to `repro.md`.\n\n· step · 55418 tokens"
+        }
+      ]
+    }
+  }
 }
