@@ -2,6 +2,12 @@
   "v": 1,
   "items": [
     {
+      "id": "in-zr9u8o",
+      "kind": "idea",
+      "text": "When I am selecting task from the plan view, I should be able to also select the target branch where the tickets changes will be merged to.",
+      "time": "2026-09-20T06:16:43.697Z"
+    },
+    {
       "id": "in-suel9t",
       "kind": "idea",
       "text": "When I am selecting task from the plan view, I should be able to also select the target branch where the tickets changes will be merged to.",
