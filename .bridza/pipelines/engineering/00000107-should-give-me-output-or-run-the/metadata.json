@@ -23,6 +23,10 @@
     "build": {
       "tool": "opencode",
       "model": ""
+    },
+    "review": {
+      "tool": "opencode",
+      "model": ""
     }
   },
   "status": "in-progress",
@@ -66,6 +70,27 @@
           "sessionId": "ses_f402b0265ffekdAXfbl5ax9TWO",
           "error": null,
           "log": "$ opencode run --format json --dangerously-skip-permissions \"System instructions:\\nYou are an implementer. Implement strictly to the spec; the shortest working diff wins. Reuse what the codebase already has, prefer the …\"\n· model: TOOL DEFAULT (no --model/-m flag — opencode's own config decides)\n· step · 14818 tokens\n· step · 19813 tokens\n· step · 20920 tokens\n· step · 22476 tokens\n· step · 26813 tokens\n· step · 30318 tokens\nThe requested feature—allowing separate execution or output generation for a branch to facilitate testing before merging—maps to the `WS-H · Git / terminal execution` and `WS-G · Real LLM` workstreams in the existing `docs/08-task-breakdown.md`. This is a core part of the defined \"Full product SDLC\" pipeline, specifically Phase 3.\n\nAs this is a significant implementation task already outlined in the project's roadmap (`docs/07-build-flow.md` and `docs/08-task-breakdown.md`), it is a valid \"Feature\" task and fits the current flow.\n\nProceeding with implementation.\n\n### Todo List\n- [ ] Implement support for running the application in a different port/branch (Wedge: Dev)\n- [ ] Update flow sessions to handle output generation for testing\n- [ ] Verify functionality with tests\n- [ ] Lint and typecheck\n\n· step · 37710 tokens"
+        }
+      ]
+    },
+    "review": {
+      "status": "done",
+      "seconds": 294,
+      "runs": [
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: should give me output or run the application in that branch separately so that I can test it before I merge it.\n\nAlright, every piece of work, if it changes the code base, should run this application in a different port than the currently running app. At least that branch should be running in a different branch so that I can take\n the test it before I can merge it. Alright, make that feature.\n\nEvery feature that changes the codebase should run that particular branch in a different port or whatever port is available so that I can test it before I merge it. If that is the case with WaveApps, if it touches other kind of applications like mobile applications or other file outputs, then files can be opened, not a problem.  That is not Wave. Basically, it should generate something as output for that particular branch, which obviously won't be committed if it's not something that is not the part of final merge because it could be intermediate APK file or something.  the output that I can test. \n\n\nAnd all these things should be a part of the flow itself. Maybe we need to add these fields on the flow itself. Each flow should be updated. If we need to update the different kind of flow session, we need to update them as well. But I want to test what I will see.\n\nMerge readiness — this task's change will be merged into the branch \"main\" (on finalize Bridza merges this task's branch into it). Make the change READY TO BE MERGED into \"main\": review the task's branch against that branch (`git diff main...HEAD`, `git merge-tree`), resolve or flag conflicts with it, make sure outputs and docs name \"main\" (not \"main\") where a landing branch matters, and state plainly in your review output whether the merge into \"main\" will be clean. A delivered task must be merge-ready into \"main\", not just done.",
+          "startedAt": "2026-09-20T17:22:06.454Z",
+          "status": "done",
+          "finishedAt": "2026-09-20T17:27:00.923Z",
+          "exit": 0,
+          "files": [
+            "review.md"
+          ],
+          "sessionId": "ses_f40291997ffeM4jspEPoa0KZ5f",
+          "error": null,
+          "log": "$ opencode run --format json --dangerously-skip-permissions \"System instructions:\\nYou are a reviewer. Check the implementation against acceptance.md. Also flag over-engineering: unused flexibility, reinvented stdlib, a…\"\n· model: TOOL DEFAULT (no --model/-m flag — opencode's own config decides)\n· step · 14351 tokens\n· step · 15144 tokens\n· step · 15931 tokens\n· step · 25423 tokens\n· step · 42264 tokens\n· step · 57888 tokens\n· step · 76825 tokens\n· step · 94971 tokens\n· step · 103590 tokens\n· step · 106559 tokens\n· step · 125373 tokens\n· step · 143974 tokens\n· step · 145403 tokens\n· step · 154411 tokens\n· step · 161908 tokens\n· step · 162738 tokens\nThe review has been generated in `review.md`. \n\n**Summary:** The feature implementation meets acceptance requirements, but the branch has conflicts in `acceptance.md` and `spec.md` with `main` that must be resolved prior to merging. Merge status: **NOT CLEAN**.\n· step · 162803 tokens"
         }
       ]
     }
