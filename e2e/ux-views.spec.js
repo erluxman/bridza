@@ -10,7 +10,13 @@ test.describe.configure({ mode: "serial" });
 
 const openApp = async (page) => {
   await page.goto("/app");
-  await page.evaluate((dir) => localStorage.setItem("bridza-project", dir), FIXTURE);
+  await page.evaluate((dir) => {
+    localStorage.setItem("bridza-project", dir);
+    // stamp the once-a-day greeting as seen: every test gets a fresh context, so
+    // otherwise its backdrop sits over the first click of every test.
+    const d = new Date();
+    localStorage.setItem("bridza-welcome", `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
+  }, FIXTURE);
   await page.goto("/app");
 };
 

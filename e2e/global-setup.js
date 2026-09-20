@@ -19,4 +19,7 @@ export default function globalSetup() {
   fs.writeFileSync(path.join(FIXTURE, "README.md"), "# E2E fixture repo\n");
   git(["add", "-A"]);
   git(["commit", "-q", "-m", "init"]);
+  // a GitHub origin, so the Create PR button has a compose URL to fall back to.
+  // Nothing is ever pushed to it: the stub `gh` fails `auth status` first.
+  git(["remote", "add", "origin", "https://github.com/acme/widgets.git"]);
 }

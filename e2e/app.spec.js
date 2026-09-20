@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import { FIXTURE } from "./global-setup.js";
+import { openedUrls, ghIsStub } from "./stubs.js";
 
 // End-to-end over the REAL app with a stub CLI tool (instant, deterministic).
 // Serial: each test builds on the project state the previous one left behind —
@@ -9,7 +10,13 @@ test.describe.configure({ mode: "serial" });
 
 const openApp = async (page) => {
   await page.goto("/app");
-  await page.evaluate((dir) => localStorage.setItem("bridza-project", dir), FIXTURE);
+  await page.evaluate((dir) => {
+    localStorage.setItem("bridza-project", dir);
+    // stamp the once-a-day greeting as seen: every test gets a fresh context, so
+    // otherwise its backdrop sits over the first click of every test.
+    const d = new Date();
+    localStorage.setItem("bridza-welcome", `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
+  }, FIXTURE);
   await page.goto("/app");
 };
 
@@ -251,4 +258,37 @@ test("recommendation UI is wired in the New pipeline modal", async ({ page }) =>
   const modal = page.locator(".modal");
   await expect(modal.getByRole("button", { name: /Analyze with AI/ })).toBeVisible();
   await expect(modal.locator("select option")).toHaveCount(11);   // the 11 categories
+});
+
+/* 9 ─ Create PR: `gh` present but not logged in → the compose page, opened for
+       real. Twice: with the popup allowed (window.open) and with it blocked,
+       where the server has to launch the browser instead of dead-clicking. */
+test("Create PR falls back to the compose page — popup first, server-launched browser when it is blocked", async ({ page, context }) => {
+  expect(ghIsStub()).toBe(true);                 // the machine's real gh must not answer
+  // the compose page itself never loads: no network out of the e2e run
+  await context.route("https://github.com/**", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>compare</title>" }));
+
+  await openApp(page);
+  await page.locator(".pipe", { hasText: "Engineering" }).click();
+  await page.locator(".kcard", { hasText: "E2E Feature" }).first().click();
+  await expect(page.getByRole("heading", { name: "E2E Feature" })).toBeVisible();
+
+  const prButton = page.getByRole("button", { name: "Create PR", exact: true });
+  const compose = /\/acme\/widgets\/compare\/[^?]+\?expand=1$/;
+
+  // a browser that allows the popup: the compose page opens as a new tab
+  const [popup] = await Promise.all([context.waitForEvent("page"), prButton.click()]);
+  await expect(page.locator(".toast")).toContainText("not logged in to GitHub CLI");
+  expect(popup.url()).toMatch(compose);
+  await popup.close();
+  expect(openedUrls()).toEqual([]);              // no server round trip was needed
+
+  // …and a browser that blocks it: the server launches the browser instead
+  await page.addInitScript(() => { window.open = () => null; });
+  await page.reload();
+  await page.locator(".kcard", { hasText: "E2E Feature" }).first().click();
+  await page.getByRole("button", { name: "Create PR", exact: true }).click();
+  await expect.poll(() => openedUrls(), { timeout: 20_000 }).toHaveLength(1);
+  expect(openedUrls()[0]).toMatch(compose);
+  await expect(page.locator(".toast")).not.toContainText("couldn't open a browser");
 });
