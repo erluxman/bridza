@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // The Create PR button: busy while the `gh` call is in flight (a slow create
 // must not be double-clicked), and never a dead click — a server fallback opens
-// the compose page with the reason flashed.
+// the compose page with the reason flashed, and when a popup blocker eats the
+// window the server launches the browser instead.
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -12,7 +13,7 @@ const api = vi.hoisted(() => ({
   getPlan: vi.fn(), getTimeline: vi.fn(), getContext: vi.fn(), fetchTime: vi.fn(),
   getBlast: vi.fn(), getModels: vi.fn(), getBranches: vi.fn(), automate: vi.fn(),
   runStage: vi.fn(), stopRun: vi.fn(), saveTime: vi.fn(), finalize: vi.fn(), openEditor: vi.fn(),
-  createPR: vi.fn(),
+  createPR: vi.fn(), openUrl: vi.fn(),
 }));
 vi.mock("../api/client.js", () => api);
 vi.mock("../features/term.jsx", () => ({ TermDrawer: () => null }));
@@ -52,7 +53,9 @@ beforeEach(() => {
   api.getBlast.mockResolvedValue({ ok: true, seeds: [], impacted: [], edges: [] });
   api.getModels.mockResolvedValue({ models: [] });
   api.getBranches.mockResolvedValue({ branches: [] });
-  window.open = (url) => { opened.push(url); return null; };
+  api.openUrl.mockResolvedValue({ ok: true });
+  // a browser that allows the popup: window.open hands back a window
+  window.open = (url) => { opened.push(url); return {}; };
 
   host = document.createElement("div");
   document.body.appendChild(host);
@@ -92,15 +95,37 @@ describe("Create PR button", () => {
     expect(prButton().textContent).toBe("Create PR");
   });
 
+  it("asks the server to launch the browser when the popup is blocked", async () => {
+    const compose = "https://github.com/acme/widgets/compare/main...bridza/eng/t1?expand=1";
+    window.open = (url) => { opened.push(url); return null; };      // blocked
+    api.createPR.mockResolvedValue({ ok: false, fallback: true, error: "GitHub CLI (gh) not installed — opening the compose page", url: compose });
+
+    await act(async () => { prButton().dispatchEvent(new MouseEvent("click", { bubbles: true })); });
+    expect(api.openUrl).toHaveBeenCalledWith("/repo", { url: compose });
+    expect(flashed.some((m) => m.includes("couldn't open a browser"))).toBe(false);
+  });
+
+  it("flashes the link when neither the popup nor the server could open it", async () => {
+    const compose = "https://github.com/acme/widgets/compare/main...bridza/eng/t1?expand=1";
+    window.open = () => null;
+    api.openUrl.mockResolvedValue({ ok: false, error: "couldn't open a browser: xdg-open not found" });
+    api.createPR.mockResolvedValue({ ok: false, fallback: true, error: "not logged in to GitHub CLI", url: compose });
+
+    await act(async () => { prButton().dispatchEvent(new MouseEvent("click", { bubbles: true })); });
+    expect(flashed.some((m) => m.includes(`couldn't open a browser — open this link: ${compose}`))).toBe(true);
+  });
+
   it("flashes an existing PR, and opens nothing on a hard error", async () => {
     api.createPR.mockResolvedValue({ ok: true, url: "https://github.com/acme/widgets/pull/7", existing: true });
     await act(async () => { prButton().dispatchEvent(new MouseEvent("click", { bubbles: true })); });
     expect(flashed.some((m) => m.includes("PR already exists · https://github.com/acme/widgets/pull/7"))).toBe(true);
 
     opened = [];
+    api.openUrl.mockClear();
     api.createPR.mockResolvedValue({ ok: false, error: "push failed: no upstream" });
     await act(async () => { prButton().dispatchEvent(new MouseEvent("click", { bubbles: true })); });
     expect(opened).toEqual([]);
+    expect(api.openUrl).not.toHaveBeenCalled();
     expect(flashed.some((m) => m.includes("push failed: no upstream"))).toBe(true);
     expect(prButton().textContent).toBe("Create PR");
   });

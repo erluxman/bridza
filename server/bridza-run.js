@@ -282,6 +282,28 @@ function launchEditor(dir, extraPaths = []) {
 // tabs, where VS Code's CodeLens offers the same Accept buttons in place.
 export function openDir(dir, paths = []) { return launchEditor(path.resolve(dir), paths); }
 
+// Hand a URL to the user's real browser. The Create PR fallback's whole point
+// is that the user still lands on the GitHub compose page: in the packaged app
+// `window.open` is routed to shell.openExternal, but in a plain browser tab it
+// is a popup fired long after the click's gesture expired, so a blocker eats it
+// and the fallback is a dead click. This is the road the UI takes then.
+// http(s) only — a renderer must not talk this process into `open`ing a file://
+// path or a custom scheme handler.
+export function openUrl(url) {
+  const u = String(url || "").trim();
+  if (!/^https?:\/\//i.test(u)) return { ok: false, error: "refusing to open a non-http(s) URL" };
+  const [bin, pre] = process.env.BRIDZA_URL_OPENER ? [process.env.BRIDZA_URL_OPENER, []]
+    : process.platform === "darwin" ? ["open", []]
+    : process.platform === "win32" ? ["cmd", ["/c", "start", ""]]
+    : ["xdg-open", []];
+  try {
+    execFileSync(bin, [...pre, u], { timeout: 15000, stdio: "ignore" });
+    return { ok: true, url: u };
+  } catch (e) {
+    return { ok: false, url: u, error: "couldn't open a browser: " + firstLine((e && e.stderr) || e) };
+  }
+}
+
 // Open the task's branch in a new VS Code window. The branch is checked out in
 // its worktree (outside the repo); ensure it exists, then launch `code -n` on
 // it. Falls back to the macOS app, then to a clear "install the code CLI" error.

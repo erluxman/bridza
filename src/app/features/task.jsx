@@ -184,6 +184,20 @@ setResolveOpen(false);
     if (r.ok) { flash(r.autocommit ? `committed "${r.autocommit.message}" + merged → ${r.target}` : (r.mainResolved ? `${r.mainResolved.action === "stash" ? "stashed main" : "committed main"} + merged → ${r.target}` : `merged → ${r.target}`), 4800); onChange(); }
     else flash(r.error, 4800);
   };
+  // Land the user on a real browser page. `window.open` is the direct road (the
+  // desktop app routes it to the system browser), but it runs after an await —
+  // the click's gesture is gone, so a popup blocker returns null. Then the
+  // server launches the browser instead, and only if THAT fails do we hand the
+  // URL over as text: a fallback that never opens anything is a dead click.
+  const openInBrowser = async (url) => {
+    if (!url) return;
+    let w = null;
+    try { w = window.open(url, "_blank", "noopener"); } catch (e) { w = null; }
+    if (w) return;
+    let r = null;
+    try { r = await api.openUrl(dir, { url }); } catch (e) { /* server unreachable */ }
+    if (!r || !r.ok) flash(`couldn't open a browser — open this link: ${url}`, 12000);
+  };
   const createPR = async () => {
     if (creatingPr) return;
     setCreatingPr(true);
@@ -192,12 +206,12 @@ setResolveOpen(false);
       const r = await api.createPR(dir, { pipeline: pipeline.id, task: task.id, target: targetName });
       if (r.fallback) {
         flash(r.error, 5000);
-        if (r.url) window.open(r.url, "_blank");
+        await openInBrowser(r.url);
         return;
       }
       if (!r.ok) { flash(r.error, 5000); return; }
       flash(r.existing ? `PR already exists · ${r.url}` : `PR created · ${r.url}`, 5000);
-      if (r.url) window.open(r.url, "_blank");
+      await openInBrowser(r.url);
     } catch (e) {
       flash("could not reach the server: " + (e && e.message || e), 5000);
     } finally {

@@ -50,15 +50,40 @@ push if needed → `gh pr create --base <target> --head <branch> --title <title>
 The bridge route `POST /api/bridza/pr` (`server/bridge.js:332`) already forwards
 the whole result object; no route change.
 
+### Landing the fallback in a real browser — `openUrl()` + `POST /api/bridza/open-url`
+
+A fallback that flashes a compose URL nobody sees is still a dead click. The UI
+opens it with `window.open`, which in the packaged app the Electron window-open
+handler routes to `shell.openExternal` — but in a plain browser tab it fires
+after an `await`, with the click's user gesture long gone, so a popup blocker
+returns `null` and nothing opens.
+
+`openUrl(url)` in `server/bridza-run.js` is the second road: it launches the
+platform opener (`open` on macOS, `cmd /c start` on Windows, `xdg-open`
+otherwise; `BRIDZA_URL_OPENER` overrides it, which is how the tests stub it) via
+`execFileSync` — no shell, so the URL is never interpreted. It accepts `http(s)`
+only: the renderer must not be able to talk the server process into opening a
+`file://` path or a custom scheme handler. Returns `{ ok: true, url }`, or
+`{ ok: false, url, error }` when the opener is missing or fails.
+
+`POST /api/bridza/open-url` forwards `{ url }` to it. No root required — it
+opens a URL, it touches no repo.
+
 ### UI — `createPR()` handler in `src/app/features/task.jsx:186`
 
 - A `creatingPr` state disables the button and labels it `Creating PR…` for the
   duration, so a slow `gh` call cannot be double-clicked.
 - `ok` → flash the PR URL (`PR created · <url>`, or `PR already exists · <url>`
   for `existing`) and open it, as today.
-- `fallback` → flash the server's message and open `r.url` (the compose link) in
-  a new tab.
-- neither → flash `r.error`, open nothing.
+- `fallback` → flash the server's message and open `r.url` (the compose link),
+  where the user creates the PR by hand.
+- neither → flash `r.error`, open nothing. (A failed push is such a case: the
+  compose page would 404 with the branch absent from origin.)
+
+Both opening paths go through one `openInBrowser(url)` helper: `window.open`
+first; on `null` (popup blocked) `api.openUrl(dir, { url })`, so the server
+launches the browser; and only if that also fails is the URL flashed as text for
+12s so it can still be copied.
 
 ### Tests — `src/app/__tests__/`
 
@@ -70,6 +95,13 @@ reads back. Three cases: happy path (asserts the `pr create` argv — base, head
 title — and the returned URL), no `gh` on PATH (fallback shape + compose URL),
 and a stub whose `auth status` exits non-zero (fallback shape + the
 "not logged in" message).
+
+`open-url.test.js` covers `openUrl()` with a stub opener on
+`BRIDZA_URL_OPENER`: the URL reaches the launcher, non-`http(s)` input is
+refused without launching anything, and a failing opener reports the failure
+rather than claiming success. The jsdom button test covers the blocked popup
+(`window.open` → `null` → `api.openUrl` called) and the both-failed case
+(the link is flashed).
 
 ## Out of scope
 
