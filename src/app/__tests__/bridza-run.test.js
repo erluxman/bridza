@@ -20,6 +20,7 @@ import {
   resolveRunnableTool, DEFAULT_STAGE_PROMPT, readTaskFile, saveTaskFile,
   finishConflict, abortConflict, pendingConflict, conflictedFiles,
   taskTarget, listBranches, setStageRouting, stageRouting,
+  attachRun, runStageAndAdvance, listActiveRuns,
 } from "../../../server/bridza-run.js";
 import { rel, CLI_TOOLS } from "../../../core/domain.js";
 
@@ -540,7 +541,7 @@ describe("finalize → merge conflict", () => {
     expect(r2.conflict).toBe(true);
     expect(r2.dir).toBe(mwt);
     expect(fs.existsSync(path.join(mwt, ".git"))).toBe(true);
-    expect(pendingConflict(root, "main")).toEqual({ dir: mwt, files: ["app.txt"], target: "main" });
+    expect(pendingConflict(root, "main")).toEqual({ dir: mwt, files: ["app.txt"], target: "main", owner: "marketing/task-506" });
     // stash (the old "resolve dirty main" escape) can't run against a conflict
     expect(finalizeTask(root, "marketing", "task-506", { style: "squash", resolveMain: "stash" }).conflict).toBe(true);
 
@@ -559,6 +560,31 @@ describe("finalize → merge conflict", () => {
     expect(r3.ok).toBe(true);
     expect(git(root, ["show", "main:app.txt"]).trim()).toBe("line1\nmerged line\nline3");
     expect(fs.existsSync(path.join(mwt, ".git"))).toBe(false);
+  });
+
+  it("#106 — a paused merge belongs to the task that parked it: another task can't finalize, finish or abort it", async () => {
+    await diverge();
+    const wt = taskWorktree(root, "marketing", "task-506");
+    fs.writeFileSync(path.join(wt, "app.txt"), "line1\ntask line\nline3\n");
+    git(wt, ["add", "-A"]); git(wt, [...t, "commit", "-m", "task change"]);
+    fs.writeFileSync(path.join(root, "app.txt"), "line1\nmain line\nline3\n");
+    git(root, ["add", "-A"]); git(root, [...t, "commit", "-m", "main change"]);
+    git(root, ["checkout", "-qb", "feature-x"]);
+    const r1 = finalizeTask(root, "marketing", "task-506", { style: "squash" });
+    expect(r1.conflict).toBe(true);
+    const mwt = r1.dir;
+    // another window, another task, the same dir (the leaked-state case) → refused, worktree kept
+    expect(finishConflict(root, { dir: mwt, pipeline: "marketing", task: "task-999", target: "main" })).toMatchObject({ ok: false, error: expect.stringContaining("marketing/task-506") });
+    expect(abortConflict(root, { dir: mwt, pipeline: "marketing", task: "task-999" })).toMatchObject({ ok: false, error: expect.stringContaining("marketing/task-506") });
+    expect(fs.existsSync(path.join(mwt, ".git"))).toBe(true);
+    // another task finalizing into the same target is told whose merge is paused, not handed the conflict
+    git(root, ["branch", "bridza/marketing/task-999", "main"]);
+    expect(finalizeTask(root, "marketing", "task-999", { style: "squash" })).toMatchObject({ ok: false, error: expect.stringContaining("marketing/task-506") });
+    // the owner finishes it; the claim is released
+    fs.writeFileSync(path.join(mwt, "app.txt"), "line1\nmerged line\nline3\n");
+    git(mwt, ["add", "app.txt"]);
+    expect(finishConflict(root, { dir: mwt, pipeline: "marketing", task: "task-506", target: "main" }).ok).toBe(true);
+    expect(pendingConflict(root, "main")).toBeNull();
   });
 
   it("finishConflict refuses while files are still unmerged; abortConflict cancels cleanly", async () => {
@@ -709,3 +735,81 @@ describe("target branch — where each task's work lands", () => {
 
 // Task archive state moved to the root .bridza/refs.json so it syncs between
 // devices — its tests live in bridza-store.test.js ("task archive state").
+
+// The run is the server's, the page is a window onto it: a refresh mid-run can
+// re-attach (replay + live tail), a run that ended while nobody watched keeps
+// its text + reason, and the auto-advance chain carries on server-side.
+describe("refresh survival: the run lives on the server", () => {
+  const base = { tool: "claude", pipeline: "marketing", task: "task-506" };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  it("re-attaching to a live run replays what it printed and streams the rest to its end", async () => {
+    stub("echo first; sleep 1; echo second; echo out > OUTPUT.md");
+    const running = run({});                       // not awaited — it's live
+    await sleep(500);
+    expect(listActiveRuns()).toHaveLength(1);
+    expect(Object.keys(listActiveRuns()[0])).toEqual(["pipeline", "task", "stage", "tool", "startedAt"]);   // JSON-safe: no handles leak into /state
+    const got = [];
+    const end = await attachRun(root, "marketing", "task-506", "research", (e) => got.push(e)).done;
+    expect(got[0]).toMatchObject({ t: "replay", live: true, tool: "claude" });
+    expect(got[0].log).toContain("first\n");          // printed before we attached…
+    expect(got[0].log).not.toContain("second\n");     // …this one not yet (the echoed command line mentions it, output doesn't)
+    expect(got.some((e) => e.t === "out" && e.d.includes("second"))).toBe(true);
+    expect(end.status).toBe("done");
+    expect((await running).end.status).toBe("done");
+    expect(listActiveRuns()).toHaveLength(0);
+  });
+
+  it("a run that failed while nobody watched still replays its text and the reason", async () => {
+    stub("echo hello; echo 'quota exceeded' >&2; exit 3");
+    await run({});
+    const got = [];
+    const end = await attachRun(root, "marketing", "task-506", "research", (e) => got.push(e)).done;
+    expect(got[0]).toMatchObject({ t: "replay", live: false });
+    expect(got[0].log).toContain("hello");
+    expect(got[0].log).toContain("quota exceeded");
+    expect(end).toMatchObject({ t: "end", replayed: true, status: "failed", exit: 3 });
+    expect(end.error).toMatch(/exited with code 3/);
+  });
+
+  it("attaching where nothing ever ran ends at once with `none`", async () => {
+    const got = [];
+    const end = await attachRun(root, "marketing", "task-506", "never-ran", (e) => got.push(e)).done;
+    expect(end).toEqual({ t: "end", none: true });
+    expect(got).toHaveLength(1);
+  });
+
+  it("a stage run by hand carries the task on through its `advance` stages — on the server, after the response ended", async () => {
+    stub("echo $RANDOM > OUTPUT-$(date +%s%N).md; echo ok");
+    const events = [];
+    const end = await runStageAndAdvance(root, { ...base, stage: "research", advance: [{ ...base, stage: "draft" }, { ...base, stage: "publish" }] }, (e) => events.push(e));
+    expect(end.status).toBe("done");
+    expect(events.find((e) => e.t === "end").advancing).toBe(2);
+    await vi.waitFor(() => {
+      const stages = taskTimeline(root, "marketing", "task-506").commits.map((c) => c.stage);
+      expect(stages).toEqual(expect.arrayContaining(["research", "draft", "publish"]));
+    }, { timeout: 25000, interval: 200 });
+    await vi.waitFor(() => expect(listActiveRuns()).toHaveLength(0));
+  });
+
+  it("does not chain after a stage that did not end done", async () => {
+    stub("echo nope >&2; exit 1");
+    const events = [];
+    const end = await runStageAndAdvance(root, { ...base, stage: "research", advance: [{ ...base, stage: "draft" }] }, (e) => events.push(e));
+    expect(end.status).toBe("failed");
+    expect(events.find((e) => e.t === "end").advancing).toBeUndefined();
+    await sleep(600);
+    expect(listActiveRuns()).toHaveLength(0);
+    expect(taskTimeline(root, "marketing", "task-506").commits.map((c) => c.stage)).not.toContain("draft");
+  });
+
+  it("refuses a second stage of the same task while one is live", async () => {
+    stub("sleep 1; echo ok");
+    const first = run({});
+    await sleep(300);
+    const { end } = await run({ stage: "draft" });
+    expect(end).toMatchObject({ status: "busy", errorKind: "busy" });
+    expect(end.error).toMatch(/research/);
+    expect((await first).end.status).toBe("done");
+  });
+});

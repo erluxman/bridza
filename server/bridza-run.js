@@ -160,16 +160,24 @@ export function taskWorktree(root, pipeline, task) {
 // markers. The `_finalize` worktree is checked whatever branch it holds — a
 // merge paused into ANOTHER target must be surfaced too, never deleted by a
 // finalize into a different branch. Returns { dir, files, target } | null.
+// The paused merge is one per repo (one target checkout), so the task that
+// parked it is written down next to it: another task's finalize must be told
+// "someone else's merge is paused", never handed this conflict as its own.
+const conflictOwnerFile = (root) => path.join(worktreeBase(root), "_finalize.owner");
+const conflictOwner = (root) => { try { return fs.readFileSync(conflictOwnerFile(root), "utf8").trim() || null; } catch (e) { return null; } };
+const setConflictOwner = (root, key) => { try { if (key) { fs.mkdirSync(worktreeBase(root), { recursive: true }); fs.writeFileSync(conflictOwnerFile(root), key); } else fs.rmSync(conflictOwnerFile(root), { force: true }); } catch (e) { /* best effort */ } };
+const ownedByOther = (root, pipeline, task) => { const o = conflictOwner(root); return o && pipeline && task && o !== safeRef(pipeline) + "/" + safeRef(task) ? o : null; };
 export function pendingConflict(root, target) {
+  const owner = conflictOwner(root);
   if (currentBranch(root) === target) {
     const files = conflictedFiles(root);
-    if (files.length) return { dir: path.resolve(root), files, target };
+    if (files.length) return { dir: path.resolve(root), files, target, owner };
   }
   const mwt = path.join(worktreeBase(root), "_finalize");
   try {
     if (fs.existsSync(path.join(mwt, ".git"))) {
       const files = conflictedFiles(mwt);
-      if (files.length || git(mwt, ["status", "--porcelain"]).trim()) return { dir: path.resolve(mwt), files, target: currentBranch(mwt) || target };
+      if (files.length || git(mwt, ["status", "--porcelain"]).trim()) return { dir: path.resolve(mwt), files, target: currentBranch(mwt) || target, owner };
     }
   } catch (e) { /* not a mid-finalize worktree */ }
   return null;
@@ -475,18 +483,69 @@ export function saveTaskFile(root, { pipeline, task, path: relPath, content, ame
 // only while runStage is actually executing in this server process. Each entry
 // keeps a kill handle so the user can stop a run from the app.
 const ACTIVE_RUNS = new Map();
-export function listActiveRuns() {
-  return [...ACTIVE_RUNS.values()].map(({ kill, ...r }) => r);
+export function listActiveRuns(root) {
+  const abs = root ? path.resolve(root) : null;
+  return [...ACTIVE_RUNS.values()].filter((r) => !abs || r.root === abs).map(({ pipeline, task, stage, tool, startedAt }) => ({ pipeline, task, stage, tool, startedAt }));
+}
+// What a run printed lives HERE, not in the client's socket: the page can be
+// refreshed, closed, or opened elsewhere and re-attach to the same run — the
+// text so far is replayed, the rest streams live. Finished runs stay around
+// (per stage, newest wins) so a run that failed while nobody was watching
+// still shows its output and the reason afterwards.
+const LOG_CAP = 64000;
+const RECENT_RUNS = new Map();   // "<root>|<pipeline>/<task>/<stage>" → the last finished run
+const RECENT_CAP = 200;
+const runText = (ev) => {
+  if (ev.t === "out") return String(ev.d || "");
+  if (ev.t === "cmd") return "\n$ " + ev.cmd + "\n";
+  if (ev.t === "meta") return "⎇ " + ev.branch + "\n";
+  if (ev.t === "commit") return "\n● " + ev.phase + " commit " + String(ev.sha || "").slice(0, 7) + "\n";
+  if (ev.t === "session") return "\n⛁ " + ev.tool + " session " + ev.sessionId + "\n";
+  return "";
+};
+function rememberRun(r, endObj) {
+  const k = r.root + "|" + r.pipeline + "/" + r.task + "/" + r.stage;
+  RECENT_RUNS.delete(k);
+  RECENT_RUNS.set(k, { pipeline: r.pipeline, task: r.task, stage: r.stage, tool: r.tool, startedAt: r.startedAt, finishedAt: nowISO(),
+    status: endObj.status || (endObj.exit ? "failed" : "done"), exit: endObj.exit, error: endObj.error || null, log: r.log() });
+  while (RECENT_RUNS.size > RECENT_CAP) RECENT_RUNS.delete(RECENT_RUNS.keys().next().value);
+}
+// Attach to a stage's run: replays what it printed so far, then streams the
+// rest until its {t:"end"}. A run that already finished replays its text and
+// its end (marked `replayed`); no run at all ends immediately with `none`.
+// Returns { done, detach } — detach when the client goes away.
+export function attachRun(root, pipeline, task, stage, emit) {
+  const abs = path.resolve(root), p = safeRef(pipeline), t = safeRef(task), st = safeRef(stage);
+  for (const r of ACTIVE_RUNS.values()) {
+    if (r.root !== abs || r.pipeline !== p || r.task !== t || r.stage !== st) continue;
+    emit({ t: "replay", live: true, log: r.log(), startedAt: r.startedAt, tool: r.tool, wallSeconds: r.wallSeconds });
+    let listener;
+    const done = new Promise((resolve) => {
+      listener = (ev) => { emit(ev); if (ev.t === "end") resolve(ev); };
+      r.listeners.add(listener);
+    });
+    return { done, detach: () => r.listeners.delete(listener) };
+  }
+  const rec = RECENT_RUNS.get(abs + "|" + p + "/" + t + "/" + st);
+  if (rec) {
+    emit({ t: "replay", live: false, log: rec.log, startedAt: rec.startedAt, finishedAt: rec.finishedAt, tool: rec.tool });
+    const end = { t: "end", replayed: true, exit: rec.exit, status: rec.status, error: rec.error };
+    emit(end);
+    return { done: Promise.resolve(end), detach() { } };
+  }
+  const none = { t: "end", none: true };
+  emit(none);
+  return { done: Promise.resolve(none), detach() { } };
 }
 
 // Stop the live run(s) of a task (optionally one stage). SIGTERM the tool's
 // process; runStage's close handler then records the run as "stopped" and
 // commits the result, so the timeline shows the stop — not a phantom crash.
-export function stopRuns(pipeline, task, stage) {
-  const p = safeRef(pipeline), t = safeRef(task), s = stage ? safeRef(stage) : null;
+export function stopRuns(root, pipeline, task, stage) {
+  const abs = path.resolve(root), p = safeRef(pipeline), t = safeRef(task), s = stage ? safeRef(stage) : null;
   let stopped = 0;
   for (const r of ACTIVE_RUNS.values()) {
-    if (r.pipeline !== p || r.task !== t || (s && r.stage !== s)) continue;
+    if (r.root !== abs || r.pipeline !== p || r.task !== t || (s && r.stage !== s)) continue;
     if (typeof r.kill === "function") { try { r.kill(); stopped++; } catch (e) { /* already gone */ } }
   }
   return { ok: stopped > 0, stopped, error: stopped ? undefined : "no live run for that task" };
@@ -714,13 +773,23 @@ export function runStage(root, body, emit) {
     // keep the tail of everything the tool printed, so the run record can carry
     // WHY a run failed (persisted into the task metadata on the result commit)
     let outTail = "";
+    // the full transcript (capped) + whoever is attached to it right now — the
+    // page that started the run is just one listener among any number
+    let log = "";
+    const listeners = new Set();
     const rawEmit = emit;
     emit = (ev) => {
       if (ev.t === "out" && typeof ev.d === "string") outTail = (outTail + ev.d).slice(-4000);
       else if (ev.t === "cmd" && typeof ev.cmd === "string") outTail = (outTail + "$ " + ev.cmd + "\n").slice(-4000);
+      log = (log + runText(ev)).slice(-LOG_CAP);
       rawEmit(ev);
+      for (const l of listeners) { try { l(ev); } catch (e) { /* a dead attach must not break the run */ } }
     };
-    const end = (obj) => { if (ended) return; ended = true; if (runKey) ACTIVE_RUNS.delete(runKey); emit({ t: "end", ...obj }); resolve(obj); };
+    const end = (obj) => {
+      if (ended) return; ended = true;
+      if (runKey) { const r = ACTIVE_RUNS.get(runKey); ACTIVE_RUNS.delete(runKey); if (r) rememberRun(r, obj); }
+      emit({ t: "end", ...obj }); listeners.clear(); resolve(obj);
+    };
     const { pipeline, task, stage, prompt, system, shell = [], workingDir = ".", stageContext, stageName, taskTitle, wallSeconds } = body || {};
     // the stage's saved pick backs every path that gets here without an explicit
     // one — a chain the window left behind, a stale client snapshot, another
@@ -739,8 +808,15 @@ export function runStage(root, body, emit) {
     // deps) can't run any stage until its upstream tasks are done
     const blocked = blockedByPlan(root, pipeline, task);
     if (blocked) return end({ exit: 1, status: "blocked", errorKind: "plan-gate", error: blocked });
+    // one live stage per task: a second run (another window, a stale page, a
+    // chain racing a manual press) would write the same branch from two sides
+    for (const r of ACTIVE_RUNS.values()) {
+      if (r.pipeline === safeRef(pipeline) && r.task === safeRef(task))
+        return end({ exit: 1, status: "busy", errorKind: "busy", error: "another stage of this task is already running (" + r.stage + ")" });
+    }
     runKey = safeRef(pipeline) + "/" + safeRef(task) + "/" + safeRef(stage) + "#" + Date.now();
-    const runEntry = { pipeline: safeRef(pipeline), task: safeRef(task), stage: safeRef(stage), tool: toolId, startedAt: nowISO(), kill: null };
+    const runEntry = { root: path.resolve(root), pipeline: safeRef(pipeline), task: safeRef(task), stage: safeRef(stage), tool: toolId, startedAt: nowISO(), kill: null,
+      wallSeconds: Math.floor(Number(wallSeconds) || 0), log: () => log, listeners };
     ACTIVE_RUNS.set(runKey, runEntry);
     // set true when the user stops the run — the close handler records
     // "stopped" instead of "failed" so the timeline tells the real story
@@ -973,6 +1049,21 @@ export function runStage(root, body, emit) {
       runShell(0);
     });
   });
+}
+
+// ── run + carry on: the auto-advance chain lives in the SERVER ──────────────
+// `body.advance` is the ordered list of run bodies for the stages after this
+// one (the client assembles them exactly like Automate). When this stage ends
+// `done`, the chain starts here and keeps going whether or not the page that
+// pressed ▸ Run is still open — a refresh mid-run no longer stalls the task.
+// The end event of the stage carries `advancing: <n>` so the UI can say so.
+export async function runStageAndAdvance(root, body, emit) {
+  const { advance, ...own } = body || {};
+  const chain = Array.isArray(advance) ? advance.filter((s) => s && s.stage) : [];
+  const res = await runStage(root, own, chain.length ? (ev) => emit(ev.t === "end" && ev.status === "done" ? { ...ev, advancing: chain.length } : ev) : emit);
+  if (chain.length && res.status === "done" && res.exit === 0)
+    automateTask(root, { stages: chain }, () => { }).catch(() => { /* each stage's own end is on record */ });
+  return res;
 }
 
 // ── automate: run every stage of a task back-to-back ────────────────────────
@@ -1229,6 +1320,8 @@ export function finalizeTask(root, pipeline, task, { style = "squash", into, res
   //    destroying the worktree that holds it.
   const inPlace = currentBranch(root) === target;
   const pending = pendingConflict(root, target);
+  if (pending && pending.owner && pending.owner !== safeRef(pipeline) + "/" + safeRef(task))
+    return { ok: false, error: `a merge of ${pending.owner} into ${pending.target} is paused with conflicts — finish or abort it from that task first`, autocommit };
   // a merge paused into a different target is only ever finished or aborted
   // explicitly — never landed as a side effect of finalizing somewhere else
   if (pending && (pending.files.length || pending.target !== target))
@@ -1297,6 +1390,7 @@ export function finalizeTask(root, pipeline, task, { style = "squash", into, res
       // `_finalize` worktree out-of-place) and hand the app the conflicted file
       // list + the directory to open. NEVER `cleanup()` here — that worktree is
       // the ONLY copy of the conflict.
+      setConflictOwner(root, safeRef(pipeline) + "/" + safeRef(task));
       return { ok: false, conflict: true, target, style, files, dir: mwt, autocommit, mainResolved };
     }
     if (cleanup) cleanup();
@@ -1313,6 +1407,8 @@ export function finalizeTask(root, pipeline, task, { style = "squash", into, res
 export function finishConflict(root, { dir, pipeline, task, target, message } = {}) {
   const mwt = dir && fs.existsSync(dir) ? path.resolve(dir) : null;
   if (!mwt) return { ok: false, error: "no conflict directory given" };
+  const other = ownedByOther(root, pipeline, task);
+  if (other) return { ok: false, error: `that paused merge belongs to ${other} — finish it from that task` };
   const files = conflictedFiles(mwt);
   if (files.length) return { ok: false, stillConflicting: true, files, error: files.length + " file(s) still conflict — resolve them in the editor first" };
   let pendingChanges;
@@ -1326,6 +1422,7 @@ export function finishConflict(root, { dir, pipeline, task, target, message } = 
     const msg = (message && String(message).trim()) || `bridza: resolve merge conflict → ${cb}`;
     git(mwt, [...ident, "commit", "-m", msg]);
     const head = git(mwt, ["rev-parse", cb]).trim();
+    setConflictOwner(root, null);
     if (mwt !== path.resolve(root)) {
       try { git(root, ["worktree", "remove", "--force", mwt]); } catch (e) { fs.rmSync(mwt, { recursive: true, force: true }); }
       try { git(root, ["worktree", "prune"]); } catch (e) { /* */ }
@@ -1339,8 +1436,11 @@ export function finishConflict(root, { dir, pipeline, task, target, message } = 
 // else — squash merges write no MERGE_HEAD — a hard reset back to the clean
 // pre-merge HEAD). Out-of-place, the disposable `_finalize` worktree that holds
 // the conflict is simply deleted; the user's checkout is never touched.
-export function abortConflict(root, { dir } = {}) {
+export function abortConflict(root, { dir, pipeline, task } = {}) {
   if (!dir) return { ok: false, error: "no directory given" };
+  const other = ownedByOther(root, pipeline, task);
+  if (other) return { ok: false, error: `that paused merge belongs to ${other} — abort it from that task` };
+  setConflictOwner(root, null);
   const mwt = path.resolve(String(dir));
   if (mwt !== path.resolve(root)) {
     try { git(root, ["worktree", "remove", "--force", mwt]); } catch (e) { fs.rmSync(mwt, { recursive: true, force: true }); }
