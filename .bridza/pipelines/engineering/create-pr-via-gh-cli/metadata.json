@@ -12,5 +12,7 @@
     "review"
   ],
   "tracking": {},
-  "target": "better_merge_mechanism"
+  "target": "better_merge_mechanism",
+  "flow": "feature",
+  "template": ""
 }
