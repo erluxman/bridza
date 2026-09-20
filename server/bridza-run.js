@@ -51,6 +51,20 @@ export function conflictedFiles(root) {
   try { return git(root, ["diff", "--name-only", "--diff-filter=U"]).trim().split("\n").filter(Boolean); }
   catch (e) { return []; }
 }
+// The GitHub web URL behind a `git remote get-url` value — the ONE parser for
+// both forms git hands out: `https://github.com/o/r.git` and `git@github.com:o/r.git`
+// (ssh:// too). null for anything that isn't GitHub (GitLab, Bitbucket, a bare
+// path) so callers refuse rather than build a bogus URL.
+export function githubRepoUrl(remote) {
+  const m = String(remote || "").trim().match(/^(?:https?:\/\/|ssh:\/\/)?(?:[^@/]+@)?github\.com(?::\d+)?[/:]([^/]+)\/(.+?)(?:\.git)?\/?$/);
+  if (!m || m[2].includes("/")) return null;
+  return `https://github.com/${m[1]}/${m[2]}`;
+}
+// Same, for a repo's `origin`. null when there is no origin at all.
+export function repoGithubUrl(root) {
+  try { return githubRepoUrl(git(root, ["remote", "get-url", "origin"])); } catch (e) { return null; }
+}
+
 // The branch new task branches fork from: prefer main/master, else current HEAD.
 export function baseBranchName(root) {
   for (const b of ["main", "master"]) if (branchExists(root, b)) return b;
@@ -1548,13 +1562,8 @@ export function createPR(root, pipeline, task, targetBranch) {
   if (!branchExists(root, branch)) return { ok: false, error: "task branch does not exist — run a stage first" };
 
   const ghAvailable = toolAvailable("gh");
-  let repoUrl = "";
-  try {
-    const remote = git(root, ["remote", "get-url", "origin"]).trim();
-    const m = remote.match(/github\.com[/:]([^/]+)\/([^/.]+)/);
-    if (!m) return { ok: false, error: "no GitHub remote found — add a GitHub origin first" };
-    repoUrl = `https://github.com/${m[1]}/${m[2]}`;
-  } catch (e) { return { ok: false, error: "no remote origin configured" }; }
+  const repoUrl = repoGithubUrl(root);
+  if (!repoUrl) return { ok: false, error: "no GitHub remote found — add a GitHub origin first" };
 
   const target = targetBranch || taskTarget(root, pipeline, task);
   let title = task, body = "";
@@ -1584,7 +1593,7 @@ export function createPR(root, pipeline, task, targetBranch) {
     }
   }
 
+  // no gh: hand the browser GitHub's pre-filled "compare & pull request" view
   const compareUrl = `${repoUrl}/compare/${target}...${branch}?expand=1`;
-  const prUrl = `${repoUrl}/pull/new/${target}...${branch}`;
-  return { ok: true, url: prUrl, compare: compareUrl, title, body };
+  return { ok: true, url: compareUrl, compare: compareUrl, title, body };
 }

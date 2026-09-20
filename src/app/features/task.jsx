@@ -187,7 +187,7 @@ setResolveOpen(false);
     flash("creating PR…", 6000);
     const r = await api.createPR(dir, { pipeline: pipeline.id, task: task.id, target: targetName });
     if (!r.ok) { flash(r.error, 5000); return; }
-    flash(r.existing ? `PR already exists` : `PR created`, 4000);
+    flash(r.existing ? `PR already exists` : r.compare === r.url ? `opening GitHub…` : `PR created`, 4000);
     if (r.url) window.open(r.url, "_blank");
   };
   const openVscode = async () => {
@@ -371,7 +371,10 @@ setResolveOpen(false);
               → {handoff.tf.name}
             </button>
           )}
-          <button className="btn primary" onClick={createPR} title={`Create a PR for ${task.branch} → ${targetName}`}>Create PR</button>
+          <button className="btn primary" onClick={createPR} disabled={task.finalized || !proj.github}
+            title={task.finalized ? `This task is finalized — its branch is already merged into ${targetName}`
+              : !proj.github ? "This repo has no GitHub origin — add a GitHub remote to open a PR"
+              : `Create a PR for ${task.branch} → ${targetName}`}>Create PR</button>
           <button className="btn" onClick={() => finalize()} disabled={task.finalized} title={`Merge this task's branch into ${targetName}`}>{task.finalized ? "Finalized" : `Finalize → ${targetName}`}</button>
         </div>
       </div>
