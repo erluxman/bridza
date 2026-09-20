@@ -13,7 +13,12 @@
   "stages": [
     "dissect"
   ],
-  "routing": {},
+  "routing": {
+    "dissect": {
+      "tool": "claude",
+      "model": ""
+    }
+  },
   "status": "in-progress",
   "finalized": false,
   "tracking": {}
