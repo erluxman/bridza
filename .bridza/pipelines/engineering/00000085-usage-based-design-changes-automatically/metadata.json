@@ -41,6 +41,30 @@
           "log": "$ claude -p \"Task: Usage based design changes automatically.\" --permission-mode acceptEdits --append-system-prompt \"You are a senior engineer. Write spec.md + acceptance.md from the task intent only. The smallest spec that answers what, why, and how we'll know it works.\"\n· model: TOOL DEFAULT (no --model/-m flag — claude's own config decides)\nDone. `spec.md` + `acceptance.md` at root, copied to `design-spec/outputs/`.\n\n**Core design:**\n- Learned split, not hardcoded. Per-user click counts per surface → `visible` / `overflow`.\n- Rare action folds into labelled **More** button *in same bar* → nothing hidden, always one click away.\n- Hysteresis: demote <5% share + 30d stale, promote at 10% → no flapping.\n- Floors: `pinned` never demoted, max half in overflow, min 3 visible.\n- Split frozen for the mount → controls never move under pointer.\n- Local-only stats (`settings.js` `usageStats`), no telemetry, no server route.\n- Settings toggle (default on) + reset.\n\n**Scope:** one surface first (task-detail action bar), pure module `src/app/lib/usage-adapt.js` unit-tested; `board.jsx`/`nav.jsx` untouched.\n\nNote: overwrote root `spec.md`/`acceptance.md` — they held the merged logo-heartbeat task's spec. Matches per-task convention in git history."
         }
       ]
+    },
+    "design": {
+      "status": "done",
+      "seconds": 181,
+      "runs": [
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: Usage based design changes automatically.\n\nA smart way to find out which features are not being used by users and maybe hide them to make the UI simpler for them but they should still be able to find that feature from that same window where it's hidden. So if the users are not using certain feature that much\n it should be hidden so that the UI will be simpler but in the same screen in a drop down or some hidden feature not hidden but obvious place where they can find but it is not always cluttering the UI that much of noise. So yeah I want that feature in the app but that feature should be learned based on the\n statistics and usage behavior of the user rather than just hard coded logics.\n\nFit check — this task was filed under the \"UI design\" flow. The earlier stages' outputs (research, requirements, design…) are in the worktree — read them, then judge whether this really is a single \"UI design\" task. The pipeline's other flows: \"Full product SDLC\" (Vision → Requirements → Design & Architecture → Sprint Planning → Implementation → Testing → Review & Release); \"Feature\" (Spec → Build → Review); \"Bugfix\" (Reproduce → Fix → Review); \"Feature dissection\" (Dissect). If it belongs in a different flow (e.g. it's a multi-task feature that must be broken down, not implemented in one go), STOP: write flow-fit.md naming the right flow and why — the earlier stages' work stays on this branch — and do NO implementation. If it fits, proceed normally.\n\nMerge readiness — this task's change will be merged into the branch \"main\" (on finalize Bridza merges this task's branch into it). Make the change READY TO BE MERGED into \"main\": review the task's branch against that branch (`git diff main...HEAD`, `git merge-tree`), resolve or flag conflicts with it, make sure outputs and docs name \"main\" (not \"main\") where a landing branch matters, and state plainly in your review output whether the merge into \"main\" will be clean. A delivered task must be merge-ready into \"main\", not just done.",
+          "startedAt": "2026-09-20T10:06:58.257Z",
+          "status": "done",
+          "finishedAt": "2026-09-20T10:09:59.361Z",
+          "exit": 0,
+          "files": [
+            ".bridza/pipelines/engineering/00000085-usage-based-design-changes-automatically/design/outputs/design.md",
+            ".bridza/pipelines/engineering/00000085-usage-based-design-changes-automatically/design/outputs/prototype.html",
+            "design.md",
+            "prototype.html"
+          ],
+          "sessionId": "ses_f41b77af1ffe71ErugcNaP1r4s",
+          "error": null,
+          "log": "$ opencode run --format json --dangerously-skip-permissions \"System instructions:\\nYou are a product designer. From the task intent (and spec.md if present), define the UX and visual design: screens, states, layout rule…\"\n· model: TOOL DEFAULT (no --model/-m flag — opencode's own config decides)\n· step · 14833 tokens\n· step · 19470 tokens\n· step · 20789 tokens\n· step · 21006 tokens\n· step · 28231 tokens\n· step · 29147 tokens\n· step · 30217 tokens\n· step · 31484 tokens\n· step · 31744 tokens\n· step · 31963 tokens\n· step · 32434 tokens\n· step · 33694 tokens\n· step · 38390 tokens\n· step · 39335 tokens\n· step · 43819 tokens\n· step · 43859 tokens\nThe design for usage-adaptive toolbars is complete. \n\n`design.md` defines the UX rules for warm-up (20 uses), demotion (<5% share + 30d stale), and promotion (>=10%), along with the component inventory and layout constraints. `prototype.html` provides a self-contained, interactive simulation of the task-detail bar and settings toggle.\n\nMerge into `main` will be clean; `git merge-tree main HEAD` returns a clean tree.\n\n- **UX Design**: `design.md`\n- **Interactive Prototype**: `prototype.html`\n- **Merge Status**: Clean into `main`\n· step · 45420 tokens"
+        }
+      ]
     }
   }
 }

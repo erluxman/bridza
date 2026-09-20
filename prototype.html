@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bridza — Usage-Adaptive Toolbars Prototype</title>
+<style>
+:root {
+  --bg-app: #0f172a;
+  --bg-sidebar: #1e293b;
+  --bg-card: #1e293b;
+  --bg-hover: #334155;
+  --border: #334155;
+  --text: #f8fafc;
+  --text-muted: #94a3b8;
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --danger: #ef4444;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+body { background: var(--bg-app); color: var(--text); height: 100vh; display: flex; overflow: hidden; }
+.sidebar { width: 260px; background: var(--bg-sidebar); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+.sidebar-header { padding: 20px; font-weight: 700; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); }
+.sidebar-nav { padding: 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.nav-item { padding: 10px 12px; border-radius: 6px; color: var(--text-muted); cursor: pointer; font-size: 0.9rem; display: flex; align-items: center; gap: 10px; }
+.nav-item:hover, .nav-item.active { background: var(--bg-hover); color: var(--text); }
+.main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.topbar { height: 60px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; background: var(--bg-sidebar); }
+.content-area { flex: 1; padding: 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 24px; }
+.card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 20px; }
+.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.action-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; position: relative; }
+.btn { background: var(--bg-hover); color: var(--text); border: 1px solid var(--border); padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; transition: background 0.2s; }
+.btn:hover { background: #475569; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: white; }
+.btn-primary:hover { background: var(--accent-hover); }
+.more-container { position: relative; display: inline-block; }
+.more-dropdown { position: absolute; right: 0; top: 100%; margin-top: 4px; background: var(--bg-sidebar); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3); width: 200px; z-index: 50; display: none; padding: 4px; }
+.more-dropdown.open { display: block; }
+.dropdown-item { width: 100%; text-align: left; padding: 8px 12px; background: none; border: none; color: var(--text); cursor: pointer; border-radius: 4px; font-size: 0.85rem; display: flex; align-items: center; gap: 8px; }
+.dropdown-item:hover { background: var(--bg-hover); }
+.stats-panel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 16px; }
+.stat-box { background: rgba(0,0,0,0.2); padding: 12px; border-radius: 6px; border: 1px solid var(--border); }
+.stat-value { font-size: 1.25rem; font-weight: 700; color: var(--accent); margin-top: 4px; }
+.toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--border); transition: .2s; border-radius: 24px; }
+.slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .2s; border-radius: 50%; }
+input:checked + .slider { background-color: var(--accent); }
+input:checked + .slider:before { transform: translateX(20px); }
+.badge { background: var(--accent); color: white; padding: 2px 6px; border-radius: 10px; font-size: 0.75rem; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="sidebar">
+  <div class="sidebar-header">
+    <span>⎇ Bridza</span>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-item active" onclick="switchTab('task')">📋 Task Detail</div>
+    <div class="nav-item" onclick="switchTab('settings')">⚙️ Settings</div>
+  </div>
+</div>
+<div class="main-content">
+  <div class="topbar">
+    <h2 id="topbar-title" style="font-size: 1.1rem; font-weight: 600;">Task Detail: Usage-Adaptive Toolbars</h2>
+    <div style="font-size: 0.85rem; color: var(--text-muted);" id="mode-indicator">Mode: Learned Split</div>
+  </div>
+  <div class="content-area" id="content-task">
+    <div class="card">
+      <div class="card-header">
+        <h3>Task #85: Usage based design changes automatically</h3>
+        <span class="badge">In Progress</span>
+      </div>
+      <p style="color: var(--text-muted); margin-bottom: 20px; font-size: 0.9rem;">
+        Action-bar controls that are rarely used fold into a More menu automatically based on user click statistics.
+      </p>
+      <div style="font-size: 0.85rem; font-weight: 600; margin-bottom: 8px;">Action Bar (Surface: task-detail)</div>
+      <div class="action-bar" id="action-bar"></div>
+    </div>
+    <div class="card">
+      <h3>Simulation & Usage Statistics</h3>
+      <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 4px;">Click action buttons above to simulate usage. Once total samples reach 20, adaptation takes effect.</p>
+      <div class="stats-panel">
+        <div class="stat-box">
+          <div style="font-size: 0.8rem; color: var(--text-muted);">Total Surface Uses</div>
+          <div class="stat-value" id="stat-total">0</div>
+        </div>
+        <div class="stat-box">
+          <div style="font-size: 0.8rem; color: var(--text-muted);">Warm-up Status</div>
+          <div class="stat-value" id="stat-warmup" style="font-size: 1rem;">Cold Start (&lt; 20)</div>
+        </div>
+        <div class="stat-box">
+          <div style="font-size: 0.8rem; color: var(--text-muted);">Overflow Count</div>
+          <div class="stat-value" id="stat-overflow">0</div>
+        </div>
+      </div>
+      <div style="margin-top: 16px; display: flex; gap: 10px;">
+        <button class="btn" onclick="simulateClicks(20)">Simulate 20 Random Clicks</button>
+        <button class="btn" onclick="resetStats()">Reset Usage Stats</button>
+      </div>
+    </div>
+  </div>
+  <div class="content-area" id="content-settings" style="display: none;">
+    <div class="card" style="max-width: 600px;">
+      <h3>Toolbar Adaptation Settings</h3>
+      <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 4px; margin-bottom: 20px;">Configure how toolbars adapt to your usage behavior.</p>
+      <div class="toggle-row">
+        <div>
+          <div style="font-weight: 500;">Adapt toolbars to my usage</div>
+          <div style="font-size: 0.8rem; color: var(--text-muted);">Rarely used actions automatically fold into the More menu.</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="setting-toggle" checked onchange="toggleAdaptSetting()">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div style="margin-top: 20px;">
+        <button class="btn" onclick="resetStats()" style="background: var(--danger); border-color: var(--danger); color: white;">Reset Learned Usage</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const actions = [
+  { id: 'edit', label: 'Edit Task', icon: '✏️', pinned: true, count: 50, lastUsed: Date.now() },
+  { id: 'comment', label: 'Comment', icon: '💬', pinned: true, count: 40, lastUsed: Date.now() },
+  { id: 'assign', label: 'Assign', icon: '👤', pinned: false, count: 12, lastUsed: Date.now() },
+  { id: 'archive', label: 'Archive', icon: '📦', pinned: false, count: 2, lastUsed: Date.now() - 3.5e7 },
+  { id: 'share', label: 'Share Link', icon: '🔗', pinned: false, count: 1, lastUsed: Date.now() - 4e7 },
+  { id: 'export', label: 'Export MD', icon: '📄', pinned: false, count: 0, lastUsed: 0 },
+  { id: 'delete', label: 'Delete', icon: '🗑️', pinned: false, count: 0, lastUsed: 0 }
+];
+
+let stats = {
+  adaptEnabled: true,
+  uses: {
+    edit: 50,
+    comment: 40,
+    assign: 12,
+    archive: 2,
+    share: 1,
+    export: 0,
+    delete: 0
+  }
+};
+
+function switchTab(tab) {
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  if (tab === 'task') {
+    document.querySelectorAll('.nav-item')[0].classList.add('active');
+    document.getElementById('content-task').style.display = 'flex';
+    document.getElementById('content-settings').style.display = 'none';
+    document.getElementById('topbar-title').innerText = 'Task Detail: Usage-Adaptive Toolbars';
+  } else {
+    document.querySelectorAll('.nav-item')[1].classList.add('active');
+    document.getElementById('content-task').style.display = 'none';
+    document.getElementById('content-settings').style.display = 'flex';
+    document.getElementById('topbar-title').innerText = 'Settings';
+  }
+}
+
+function recordAction(id) {
+  stats.uses[id] = (stats.uses[id] || 0) + 1;
+  render();
+}
+
+function simulateClicks(n) {
+  for (let i = 0; i < n; i++) {
+    const keys = actions.map(a => a.id);
+    const rand = keys[Math.floor(Math.random() * keys.length)];
+    stats.uses[rand] = (stats.uses[rand] || 0) + 1;
+  }
+  render();
+}
+
+function resetStats() {
+  actions.forEach(a => stats.uses[a.id] = 0);
+  render();
+}
+
+function toggleAdaptSetting() {
+  stats.adaptEnabled = document.getElementById('setting-toggle').checked;
+  render();
+}
+
+function computeSplit() {
+  const total = Object.values(stats.uses).reduce((a, b) => a + b, 0);
+  if (!stats.adaptEnabled || total < 20) {
+    return { visible: actions.map(a => a.id), overflow: [] };
+  }
+  
+  const visible = [];
+  const overflow = [];
+  
+  actions.forEach(act => {
+    const count = stats.uses[act.id] || 0;
+    const share = total > 0 ? count / total : 0;
+    const isStale = (Date.now() - (act.lastUsed || 0)) > (30 * 86400000);
+    
+    if (act.pinned) {
+      visible.push(act.id);
+    } else if (share < 0.05 && isStale) {
+      overflow.push(act.id);
+    } else {
+      visible.push(act.id);
+    }
+  });
+
+  const maxOverflow = Math.floor(actions.length / 2);
+  while (overflow.length > maxOverflow) {
+    const moved = overflow.shift();
+    visible.push(moved);
+  }
+
+  while (visible.length < 3 && overflow.length > 0) {
+    const moved = overflow.pop();
+    visible.unshift(moved);
+  }
+
+  return { visible, overflow };
+}
+
+function render() {
+  const total = Object.values(stats.uses).reduce((a, b) => a + b, 0);
+  document.getElementById('stat-total').innerText = total;
+  document.getElementById('stat-warmup').innerText = (!stats.adaptEnabled || total < 20) ? 'Cold Start (< 20)' : 'Adapted (Active)';
+  
+  const { visible, overflow } = computeSplit();
+  document.getElementById('stat-overflow').innerText = overflow.length;
+  document.getElementById('mode-indicator').innerText = stats.adaptEnabled ? (total >= 20 ? 'Mode: Learned Split' : 'Mode: Warm-up') : 'Mode: Adaptation Off';
+
+  const bar = document.getElementById('action-bar');
+  bar.innerHTML = '';
+
+  visible.forEach(id => {
+    const act = actions.find(a => a.id === id);
+    const btn = document.createElement('button');
+    btn.className = act.pinned ? 'btn btn-primary' : 'btn';
+    btn.innerHTML = `${act.icon} ${act.label}`;
+    btn.onclick = () => recordAction(id);
+    bar.appendChild(btn);
+  });
+
+  if (overflow.length > 0) {
+    const moreContainer = document.createElement('div');
+    moreContainer.className = 'more-container';
+    
+    const moreBtn = document.createElement('button');
+    moreBtn.className = 'btn';
+    moreBtn.innerHTML = `More (${overflow.length}) ▾`;
+    moreBtn.onclick = (e) => {
+      e.stopPropagation();
+      const dropdown = moreContainer.querySelector('.more-dropdown');
+      dropdown.classList.toggle('open');
+    };
+    moreContainer.appendChild(moreBtn);
+
+    const dropdown = document.createElement('div');
+    dropdown.className = 'more-dropdown';
+    overflow.forEach(id => {
+      const act = actions.find(a => a.id === id);
+      const item = document.createElement('button');
+      item.className = 'dropdown-item';
+      item.innerHTML = `${act.icon} ${act.label}`;
+      item.onclick = () => {
+        recordAction(id);
+        dropdown.classList.remove('open');
+      };
+      dropdown.appendChild(item);
+    });
+    moreContainer.appendChild(dropdown);
+    bar.appendChild(moreContainer);
+  }
+}
+
+window.onclick = () => {
+  document.querySelectorAll('.more-dropdown').forEach(d => d.classList.remove('open'));
+};
+
+render();
+</script>
+</body>
+</html>

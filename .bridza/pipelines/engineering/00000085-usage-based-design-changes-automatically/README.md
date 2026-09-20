@@ -1,15 +1,15 @@
-# ⏳ Usage based design changes automatically.
+# ✅ Usage based design changes automatically.
 
 `bridza/engineering/usage-based-design-changes-automatically`  ·  pipeline `engineering`
 
-`████████░░░░░░░░`  **1/2** stages  ·  1m 23s tracked  ·  in-progress
+`████████████████`  **2/2** stages  ·  4m 24s tracked  ·  🎉 all stages done
 
 ## At a glance
 
 | # | Stage | Status | Time | Output | Runs |
 |--:|-------|--------|------|--------|-----:|
 | 1 | design-spec | ✅ done | 1m 23s | 4 files | 1 |
-| 2 | design | ⏳ idle | — | — | — |
+| 2 | design | ✅ done | 3m 1s | 4 files | 1 |
 
 ## The story
 
@@ -21,9 +21,13 @@
 
 <sub>claude · exit 0</sub>
 
-### 2. design — ⏳ idle
+### 2. design — ✅ done · 3m 1s
 
-_not run yet_
+**Asked** — Task: Usage based design changes automatically. A smart way to find out which features are not being used by users and maybe hide them to make the UI simpler for them but they should still be able to find that feature from that same window where it's hidden. So if the users are not using certain fea
+
+**Output** — `.bridza/pipelines/engineering/00000085-usage-based-design-changes-automatically/design/outputs/design.md`, `.bridza/pipelines/engineering/00000085-usage-based-design-changes-automatically/design/outputs/prototype.html`, `design.md`, `prototype.html`
+
+<sub>opencode · session `ses_f41b77af1ffe71ErugcNaP1r4s` · exit 0</sub>
 
 ---
 
