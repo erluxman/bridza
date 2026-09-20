@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "id": "tags-or-badges-like-trello-or-github",
+  "pipeline": "engineering",
+  "title": "tags or badges like Trello or github",
+  "ref": 86,
+  "type": "idea",
+  "flow": "feature",
+  "template": "",
+  "outputMode": "docs",
+  "branch": "bridza/engineering/tags-or-badges-like-trello-or-github",
+  "target": "main",
+  "stages": [
+    "spec",
+    "build",
+    "review"
+  ],
+  "routing": {},
+  "status": "in-progress",
+  "finalized": false,
+  "tracking": {}
+}
