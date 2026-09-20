@@ -91,6 +91,11 @@ export const runStage = (dir, body, onEvent) => stream("/run/stage", dir, body, 
 // is an ordered array of run/stage bodies. Resolves with the final automate end.
 export const automate = (dir, body, onEvent) => stream("/automate", dir, body, onEvent);
 
+// #49 — "Fix with AI" on a paused merge: streams the agent's output while it
+// resolves, resolving with the final {t:"end", ok, reason, tool, files, …}.
+// Abort the signal (closing the dialog) to kill the agent mid-merge.
+export const aiResolveConflict = (dir, body, onEvent, signal) => stream("/conflict/ai-resolve", dir, body, onEvent, signal);
+
 // Web terminal: stream one shell command run in the task's worktree (when
 // pipeline+task given) or the repo root. Abort the signal to kill the process.
 export const termRun = (dir, body, onEvent, signal) => stream("/term/run", dir, body, onEvent, signal);

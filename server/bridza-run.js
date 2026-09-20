@@ -1122,17 +1122,26 @@ const fileStamp = (dir, f) => {
   catch (e) { return null; }
 };
 
-// #49 — the ONE place finalize hands real work to an agent. git has stopped
-// mid-merge with the markers on disk, which is exactly the input a coding CLI
-// is good at, so ask it before asking the human. Runs with cwd = the paused
-// merge (the checkout in-place, or the `_finalize` worktree), so the agent also
-// picks up the repo's own merge guidelines (CLAUDE.md / AGENTS.md / CONTRIBUTING).
-// Returns { ok: true, tool, files } only when NOTHING is left unresolved.
-// `ok: false` is never an error — it means "hand it to the human", which is the
-// caller's existing behaviour.
-export function aiResolveConflict(mwt, files, { timeout = AI_MERGE_TIMEOUT } = {}) {
-  if (!files || !files.length) return { ok: false, reason: "no-conflict" };
-  if (process.env.BRIDZA_AI_MERGE === "0") return { ok: false, reason: "disabled" };
+// #49 — a conflicted merge handed to an agent, STREAMED. git has stopped
+// mid-merge with the markers on disk, which is exactly the input a coding CLI is
+// good at — so the conflict dialog offers "Fix with AI" alongside the three
+// human options, and this runs it. cwd = the paused merge (the checkout
+// in-place, or the `_finalize` worktree), so the agent also picks up the repo's
+// own merge guidelines (CLAUDE.md / AGENTS.md / CONTRIBUTING.md).
+//
+// Returns { kill, done } like termRun: every line the agent prints is emitted as
+// a {t:"out"} event WHILE it works — the user watches the merge happen instead
+// of staring at a spinner — and `kill` stops it (the HTTP layer wires that to a
+// client disconnect). `done` resolves { ok: true, tool, files } only when
+// NOTHING is left unresolved; `ok: false` is never an error, it means "hand it
+// back to the human", which is what the dialog's other three buttons are for.
+export function aiResolveConflict(mwt, files, { timeout = AI_MERGE_TIMEOUT, tool: wanted = "opencode", emit = () => { } } = {}) {
+  const settled = (v) => ({ kill() { }, done: Promise.resolve(v) });
+  if (!files || !files.length) return settled({ ok: false, reason: "no-conflict" });
+  if (process.env.BRIDZA_AI_MERGE === "0") return settled({ ok: false, reason: "disabled" });
+  const r = resolveRunnableTool(wanted);
+  if (r.error) return settled({ ok: false, reason: "no-agent", error: r.error });
+  const tool = r.tool, id = r.toolId;
   const prompt = [
     "A git merge in this working tree stopped with conflicts. Resolve it.",
     "",
@@ -1148,34 +1157,100 @@ export function aiResolveConflict(mwt, files, { timeout = AI_MERGE_TIMEOUT } = {
     "Do NOT commit. Do NOT run `git merge --continue`, `git merge --abort`, `rebase`, `reset`, `checkout` or `push`. Do NOT touch files outside the list above. Bridza commits the finished merge itself.",
     "If you cannot work out the correct resolution for a file, leave its markers exactly as they are — a human takes it from there. Never guess.",
   ].join("\n");
+  // the fingerprint every verdict is judged against — taken BEFORE the agent runs
   const before = files.map((f) => fileStamp(mwt, f));
-  for (const id of ["opencode", "claude"]) {
-    const tool = resolveTool(id);
-    if (!tool) continue;
-    try {
-      execFileSync(tool.bin, tool.args({ prompt, system: "", model: "" }), { cwd: mwt, encoding: "utf8", timeout, stdio: ["ignore", "pipe", "pipe"] });
-    } catch (e) {
-      // ENOENT = that agent isn't installed, so try the next one. Anything else
-      // means it RAN and failed (or timed out) — never stack a second agent on
-      // top of the half-edited files a first one left behind.
-      if (e && e.code === "ENOENT") continue;
-      return { ok: false, reason: "agent-failed", tool: id, error: firstLine(e) };
-    }
-    // Judge on CONTENT first and stage nothing until it passes: staging a file
-    // clears its unmerged (U) entry, and that entry is what VS Code's 3-way
-    // merge editor runs on. A half-done attempt must leave the conflict exactly
-    // as git left it for the human who gets it next. Every conflicted file must
-    // have CHANGED and hold no markers — an untouched file was never resolved,
-    // whatever the index says.
-    if (files.some((f, i) => fileStamp(mwt, f) === before[i])) return { ok: false, reason: "unresolved", tool: id };
-    if (hasConflictMarkers(mwt, files)) return { ok: false, reason: "unresolved", tool: id };
-    // markers gone → make the index agree with the disk (the agent may have
-    // edited without staging; `-A` also covers a file it resolved by deleting)
-    for (const f of files) { try { git(mwt, ["add", "-A", "--", f]); } catch (e) { /* gone or outside the tree */ } }
-    if (conflictedFiles(mwt).length) return { ok: false, reason: "unresolved", tool: id };
-    return { ok: true, tool: id, files };
-  }
-  return { ok: false, reason: "no-agent" };
+  const args = tool.args({ prompt, system: "", model: "" });
+  emit({ t: "cmd", cmd: [tool.bin, ...args.map((a) => { const s = String(a); const sh = s.length > 160 ? s.slice(0, 157) + "…" : s; return /\s|"/.test(sh) ? JSON.stringify(sh) : sh; })].join(" ") });
+  // detached = own process GROUP, so a stop reaps the agent AND its children
+  const child = spawn(tool.bin, args, { cwd: mwt, env: { ...process.env, PWD: mwt }, stdio: ["ignore", "pipe", "pipe"], detached: true });
+  let stopped = false, timedOut = false;
+  const kill = () => { stopped = true; killTree(child); };
+  const done = new Promise((resolve) => {
+    let ended = false;
+    const timer = setTimeout(() => { timedOut = true; killTree(child); }, timeout);
+    const end = (v) => { if (ended) return; ended = true; clearTimeout(timer); resolve(v); };
+    // opencode streams one JSON event per line (tool.stream === "json") — show
+    // the prose + tool activity, not raw JSON (same event shapes runStage reads).
+    let jbuf = "";
+    const onOut = (d) => {
+      if (tool.stream !== "json") return emit({ t: "out", d: d.toString() });
+      jbuf += d.toString();
+      let nl;
+      while ((nl = jbuf.indexOf("\n")) >= 0) {
+        const line = jbuf.slice(0, nl); jbuf = jbuf.slice(nl + 1);
+        if (!line.trim()) continue;
+        let ev = null;
+        try { ev = JSON.parse(line); } catch (e) { emit({ t: "out", d: line + "\n" }); continue; }
+        const p = (ev && ev.part) || {};
+        if (ev.type === "text" && typeof p.text === "string") emit({ t: "out", d: p.text + "\n" });
+        else if (ev.type === "tool") emit({ t: "out", d: "· " + (p.tool || p.name || "tool") + (p.state && p.state.status ? " (" + p.state.status + ")" : "") + "\n" });
+        else if (ev.type === "error") emit({ t: "out", d: "✖ " + (((ev.error || {}).data || {}).message || (ev.error || {}).message || "the agent reported an error") + "\n" });
+      }
+    };
+    child.stdout.on("data", onOut);
+    child.stderr.on("data", (d) => emit({ t: "out", d: d.toString() }));
+    child.on("error", (e) => end({ ok: false, reason: "agent-failed", tool: id, error: firstLine(e) }));
+    child.on("close", (code) => {
+      if (timedOut) return end({ ok: false, reason: "agent-failed", tool: id, error: `the agent hit the ${Math.round(timeout / 1000)}s limit` });
+      if (stopped) return end({ ok: false, reason: "stopped", tool: id });
+      if (code) return end({ ok: false, reason: "agent-failed", tool: id, error: "the agent exited with code " + code });
+      end(aiVerdict(mwt, files, before, id, emit));
+    });
+  });
+  return { kill, done };
+}
+
+// Did the agent actually resolve it? Judged on CONTENT first, and NOTHING is
+// staged until that passes: staging a file clears its unmerged (U) entry, and
+// that entry is what VS Code's 3-way merge editor runs on — a half-done attempt
+// must leave the conflict exactly as git left it for the human who gets it next.
+//
+//   file CHANGED (sha1 before/after) — the only check that catches a BINARY
+//     conflict, where git leaves "ours" on disk and there are no markers to find
+//   no marker survives            — the index LIES (`git add` on a marker-laden
+//     file clears its U entry), so content is the truth
+//   index agrees once staged      — belt and braces
+function aiVerdict(mwt, files, before, id, emit) {
+  const untouched = files.filter((f, i) => fileStamp(mwt, f) === before[i]);
+  if (untouched.length) { emit({ t: "out", d: `\n✖ left untouched: ${untouched.join(", ")}\n` }); return { ok: false, reason: "unresolved", tool: id, left: untouched }; }
+  if (hasConflictMarkers(mwt, files)) { emit({ t: "out", d: "\n✖ conflict markers are still in the files — nothing was staged\n" }); return { ok: false, reason: "unresolved", tool: id }; }
+  // markers gone → make the index agree with the disk (the agent may have edited
+  // without staging; `-A` also covers a file it resolved by deleting)
+  for (const f of files) { try { git(mwt, ["add", "-A", "--", f]); } catch (e) { /* gone or outside the tree */ } }
+  const left = conflictedFiles(mwt);
+  if (left.length) { emit({ t: "out", d: `\n✖ still unmerged: ${left.join(", ")}\n` }); return { ok: false, reason: "unresolved", tool: id, left }; }
+  emit({ t: "out", d: `\n✓ ${files.length} file${files.length === 1 ? "" : "s"} resolved — no markers left, index clean\n` });
+  return { ok: true, tool: id, files };
+}
+
+// The dialog's "Fix with AI" button, end to end: find the paused merge, let an
+// agent try it (streaming every line back), and — only on a FULL resolution —
+// land it through finishConflict(), the exact path the "Finish merge" button
+// drives, with its existing guard (it refuses while anything is still unmerged)
+// and its existing `_finalize` teardown. No second way to commit a merge exists.
+//
+// A paused REBASE is refused up front: it sits on a detached HEAD, where
+// finishConflict would commit the resolution off the target branch entirely.
+// The human keeps VS Code / Finish / Abort on every outcome short of ok:true.
+export function resolveConflictWithAi(root, { dir, pipeline, task, target, message, tool } = {}, emit = () => { }) {
+  const finish = (v) => { emit({ t: "end", ...v }); return v; };
+  const settled = (v) => ({ kill() { }, done: Promise.resolve(finish(v)) });
+  const mwt = dir && fs.existsSync(String(dir)) ? path.resolve(String(dir)) : null;
+  if (!mwt) return settled({ ok: false, reason: "no-conflict", error: "no conflict directory given" });
+  const files = conflictedFiles(mwt);
+  if (!files.length) return settled({ ok: false, reason: "no-conflict", error: "nothing is conflicting in that folder" });
+  if (!currentBranch(mwt)) return settled({ ok: false, reason: "detached", files });
+  emit({ t: "cwd", dir: mwt });
+  emit({ t: "out", d: `· ${files.length} conflicted file${files.length === 1 ? "" : "s"}: ${files.join(", ")}\n` });
+  const h = aiResolveConflict(mwt, files, { tool, emit: (ev) => { if (ev.t !== "end") emit(ev); } });
+  const done = h.done.then((v) => {
+    if (!v.ok) return finish({ ...v, files });
+    const fin = finishConflict(root, { dir: mwt, pipeline, task, target, message });
+    if (!fin.ok) return finish({ ok: false, reason: "finish-failed", tool: v.tool, error: fin.error, files });
+    emit({ t: "out", d: `✓ merge committed → ${fin.target} ${String(fin.head).slice(0, 7)}\n` });
+    return finish({ ok: true, tool: v.tool, files, target: fin.target, head: fin.head });
+  });
+  return { kill: h.kill, done };
 }
 
 export function finalizeTask(root, pipeline, task, { style = "squash", into, resolveMain, mainCommitMessage } = {}) {
@@ -1208,7 +1283,7 @@ export function finalizeTask(root, pipeline, task, { style = "squash", into, res
   // a merge paused into a different target is only ever finished or aborted
   // explicitly — never landed as a side effect of finalizing somewhere else
   if (pending && (pending.files.length || pending.target !== target))
-    return { ok: false, conflict: true, target: pending.target, style, files: pending.files, dir: pending.dir, autocommit };
+    return { ok: false, conflict: true, target: pending.target, style, files: pending.files, dir: pending.dir, detached: !currentBranch(pending.dir), autocommit };
   if (pending)
     return { ...finishConflict(root, { dir: pending.dir, pipeline, task, target, message: mainCommitMessage }), autocommit };
 
@@ -1274,23 +1349,18 @@ export function finalizeTask(root, pipeline, task, { style = "squash", into, res
       // list + the directory to open. NEVER `cleanup()` here — that worktree is
       // the ONLY copy of the conflict.
       //
-      // #49 — but AI FIRST, human as the FALLBACK. Let an agent try the merge
-      // git couldn't do before anyone is sent to VS Code. It resolves in place,
-      // so a success lands exactly where `finishConflict` expects it: the same
-      // path the "Finish merge" button drives, with the same guard (it refuses
-      // while anything is still unmerged). Anything short of a full resolution
-      // falls through to today's hand-off, untouched.
+      // #49 — the agent is OFFERED, not imposed: the conflict goes to the
+      // dialog with a fourth button ("Fix with AI") next to VS Code / Finish /
+      // Abort, and pressing it streams the agent's work over
+      // POST /conflict/ai-resolve (resolveConflictWithAi). Running it from here
+      // would block finalize for minutes with nothing to show, and would decide
+      // for the user what they may want to do by hand.
       //
-      // Exception: a paused REBASE sits on a detached HEAD, where `finishConflict`
-      // commits the resolution off the target branch entirely. Never automate
-      // into that — hand it to the human exactly as today.
-      const ai = currentBranch(mwt) ? aiResolveConflict(mwt, files) : { ok: false, reason: "detached" };
-      if (ai.ok) {
-        const fin = finishConflict(root, { dir: mwt, pipeline, task, target, message: msg });
-        if (fin.ok) return { ok: true, target: fin.target, style, head: fin.head, autocommit, mainResolved, aiResolved: { tool: ai.tool, files } };
-        return { ok: false, conflict: true, target, style, files, dir: mwt, autocommit, mainResolved, ai: { ok: false, reason: "finish-failed", tool: ai.tool, error: fin.error } };
-      }
-      return { ok: false, conflict: true, target, style, files, dir: mwt, autocommit, mainResolved, ai };
+      // `message` rides along so an AI/Finish resolution commits under the
+      // descriptive merge subject built above, not the generic fallback.
+      // `detached` = a paused REBASE: its detached HEAD can't be finished onto
+      // the target branch, so the dialog offers the agent nowhere near it.
+      return { ok: false, conflict: true, target, style, files, dir: mwt, message: msg, detached: !currentBranch(mwt), autocommit, mainResolved };
     }
     if (cleanup) cleanup();
     return { ok: false, error: firstLine(e), autocommit, mainResolved };
@@ -1303,6 +1373,14 @@ export function finalizeTask(root, pipeline, task, { style = "squash", into, res
 // worktree down now that the finished result is safely on the target branch.
 // Refuses to run while files are still unmerged, and when there's nothing to
 // commit (a clean tree isn't a resolved merge).
+// A git WORKTREE has a `.git` FILE pointing back at the parent repo; a real
+// checkout has a `.git` DIRECTORY. Only the former is ever disposable. Tearing a
+// finished/abandoned merge down used to `rm -rf` ANY directory `git worktree
+// remove` refused — so one path that resolved differently from the repo root (a
+// symlinked root, /var vs /private/var on macOS) would delete the user's whole
+// repository. Nothing is deleted now unless it really is a throwaway worktree.
+const isDisposableWorktree = (dir) => { try { return fs.statSync(path.join(dir, ".git")).isFile(); } catch (e) { return false; } };
+
 export function finishConflict(root, { dir, pipeline, task, target, message } = {}) {
   const mwt = dir && fs.existsSync(dir) ? path.resolve(dir) : null;
   if (!mwt) return { ok: false, error: "no conflict directory given" };
@@ -1320,7 +1398,8 @@ export function finishConflict(root, { dir, pipeline, task, target, message } = 
     git(mwt, [...ident, "commit", "-m", msg]);
     const head = git(mwt, ["rev-parse", cb]).trim();
     if (mwt !== path.resolve(root)) {
-      try { git(root, ["worktree", "remove", "--force", mwt]); } catch (e) { fs.rmSync(mwt, { recursive: true, force: true }); }
+      try { git(root, ["worktree", "remove", "--force", mwt]); }
+      catch (e) { if (isDisposableWorktree(mwt)) fs.rmSync(mwt, { recursive: true, force: true }); }   // else: leave it alone, the merge is committed
       try { git(root, ["worktree", "prune"]); } catch (e) { /* */ }
     }
     return { ok: true, target: cb, head };
@@ -1336,7 +1415,11 @@ export function abortConflict(root, { dir } = {}) {
   if (!dir) return { ok: false, error: "no directory given" };
   const mwt = path.resolve(String(dir));
   if (mwt !== path.resolve(root)) {
-    try { git(root, ["worktree", "remove", "--force", mwt]); } catch (e) { fs.rmSync(mwt, { recursive: true, force: true }); }
+    try { git(root, ["worktree", "remove", "--force", mwt]); }
+    catch (e) {
+      if (!isDisposableWorktree(mwt)) return { ok: false, error: "that folder is a repository checkout, not a disposable merge worktree — abort the merge where it lives" };
+      fs.rmSync(mwt, { recursive: true, force: true });
+    }
     try { git(root, ["worktree", "prune"]); } catch (e) { /* */ }
     return { ok: true };
   }

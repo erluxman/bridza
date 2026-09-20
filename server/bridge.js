@@ -18,14 +18,14 @@
 //   POST /api/bridza/run/stage    run a stage (ndjson timeline stream)
 //   GET  /api/bridza/timeline     the task branch commit timeline
 //   POST /api/bridza/finalize     merge a task branch into main
-//   POST /api/bridza/conflict/*   open / finish / abort a paused conflict merge
+//   POST /api/bridza/conflict/*   open / ai-resolve / finish / abort a paused merge
 
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { DATA_DIR, CLI_TOOLS, pipelineFlows } from "../core/domain.js";
 import { readProject, createPipeline, savePipeline, archivePipeline, saveKanbanOrder, deletePipeline, createTask, deleteTask, readContext, saveContext, taskTime, mergeTime, addInbox, promoteInbox, discardInbox, readPlan, savePlan, assignRefs, readPipelineDef, setTaskArchived } from "./bridza-store.js";
-import { runStage, automateTask, finalizeTask, finishConflict, abortConflict, openDir, conflictedFiles, taskTimeline, commitDiff, branchDiff, workingDiff, openWorktree, toolAvailable, listActiveRuns, stopRuns, blastRadius, reopenStage, retargetTask, setTaskReuse, listModels, termRun, ensureTaskWorktree, recommendPipelines, readTaskFile, saveTaskFile, listBranches } from "./bridza-run.js";
+import { runStage, automateTask, finalizeTask, finishConflict, abortConflict, resolveConflictWithAi, openDir, conflictedFiles, taskTimeline, commitDiff, branchDiff, workingDiff, openWorktree, toolAvailable, listActiveRuns, stopRuns, blastRadius, reopenStage, retargetTask, setTaskReuse, listModels, termRun, ensureTaskWorktree, recommendPipelines, readTaskFile, saveTaskFile, listBranches } from "./bridza-run.js";
 
 function resolveDir(raw) {
   if (!raw) return null;
@@ -336,6 +336,20 @@ export async function handleApi(req, res) {
       // open the conflicted files as tabs too, so the editor shows the Accept
       // Current / Incoming / Both CodeLens right on the markers
       res.end(JSON.stringify(openDir(b.dir, conflictedFiles(b.dir)))); return true;
+    }
+    // #49 — "Fix with AI" in the conflict dialog: an agent resolves the paused
+    // merge while its output STREAMS back (ndjson, like a stage run), and the
+    // dialog only shows "done" once the merge is actually committed. Closing the
+    // dialog aborts the fetch, which kills the agent (see res "close" below).
+    if (M === "POST" && P === "/api/bridza/conflict/ai-resolve") {
+      if (!root) return void need(), true;
+      const b = (await json(req)) || {};
+      res.setHeader("Content-Type", "application/x-ndjson");
+      res.setHeader("Cache-Control", "no-cache");
+      const h = resolveConflictWithAi(root, b, (obj) => { try { res.write(JSON.stringify(obj) + "\n"); } catch (e) { /* client gone */ } });
+      res.on("close", h.kill);
+      await h.done;
+      res.end(); return true;
     }
     if (M === "POST" && P === "/api/bridza/conflict/finish") {
       if (!root) return void need(), true;

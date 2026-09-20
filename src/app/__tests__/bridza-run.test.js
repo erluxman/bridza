@@ -18,7 +18,7 @@ import {
   getTaskSession, setTaskSession, clearTaskSessions,
   taskTimeline, branchExists, currentBranch, git, taskBranchName, parseDiff, commitDiff, branchDiff, workingDiff,
   resolveRunnableTool, DEFAULT_STAGE_PROMPT, readTaskFile, saveTaskFile,
-  finishConflict, abortConflict, pendingConflict, conflictedFiles,
+  finishConflict, abortConflict, pendingConflict, conflictedFiles, resolveConflictWithAi,
   taskTarget, listBranches,
 } from "../../../server/bridza-run.js";
 import { rel, CLI_TOOLS } from "../../../core/domain.js";
@@ -536,10 +536,6 @@ describe("finalize → merge conflict", () => {
     fs.writeFileSync(path.join(root, "app.txt"), "line1\nmain line\nline3\n");
     git(root, ["add", "-A"]); git(root, [...t, "commit", "-m", "main change"]);
 
-    // in-place. #49 — finalize now runs the stubbed agent on the conflict, so
-    // stub one that writes NOTHING: this test is about abort leaving the
-    // checkout pristine, not about what an agent scribbled into it.
-    stub("true");
     const r = finalizeTask(root, "marketing", "task-506", { style: "squash" });
     expect(r.conflict).toBe(true);
     expect(finishConflict(root, { dir: root }).stillConflicting).toBe(true);   // not resolved yet
@@ -561,9 +557,10 @@ describe("finalize → merge conflict", () => {
   });
 
   // #49 — "when merging to main hits a conflict, merge it with an AI agent
-  // rather than hard commands". The agent is tried FIRST; VS Code / Finish /
-  // Abort survive as the FALLBACK. Every agent below is a shell stub via
-  // BRIDZA_TOOL_OVERRIDE — no LLM is called.
+  // rather than hard commands". The agent is a BUTTON in the conflict dialog
+  // (POST /conflict/ai-resolve → resolveConflictWithAi), streaming its work; VS
+  // Code / Finish / Abort survive untouched beside it. Every agent below is a
+  // shell stub via BRIDZA_TOOL_OVERRIDE — no LLM is called.
   const bothSidesMove = async () => {
     await diverge();
     const wt = taskWorktree(root, "marketing", "task-506");
@@ -574,30 +571,57 @@ describe("finalize → merge conflict", () => {
   };
   // an agent that does the job: writes the merged content, stages it
   const RESOLVES = "printf 'line1\\nmerged by agent\\nline3\\n' > app.txt && git add app.txt";
+  // what the dialog's "Fix with AI" button does, with the conflict payload
+  // finalize just handed it. Collects the streamed events the UI renders.
+  const fixWithAi = async (c, extra = {}) => {
+    const events = [];
+    const h = resolveConflictWithAi(root, { dir: c.dir, pipeline: "marketing", task: "task-506", target: c.target, message: c.message, ...extra }, (e) => events.push(e));
+    return { events, end: await h.done, out: events.filter((e) => e.t === "out").map((e) => e.d).join("") };
+  };
 
-  it("an agent resolves the conflict IN PLACE and the merge lands — the user is never asked", async () => {
+  it("hands the conflict to the DIALOG — finalize never runs an agent behind the user's back", async () => {
     await bothSidesMove();
-    stub(RESOLVES);
+    stub(RESOLVES);                                            // would resolve — must not be run by finalize
 
     const r = finalizeTask(root, "marketing", "task-506", { style: "squash" });
-    expect(r.ok).toBe(true);
-    expect(r.conflict).toBeFalsy();                            // no dialog, no VS Code hand-off
-    expect(r.aiResolved).toMatchObject({ files: ["app.txt"] });
+    expect(r.conflict).toBe(true);
+    expect(r.detached).toBe(false);                            // the dialog may offer "Fix with AI"
+    expect(r.message).toContain("bridza: finalize marketing/task-506");   // the subject an AI/Finish resolution commits under
+    expect(fs.readFileSync(path.join(root, "app.txt"), "utf8")).toContain("<<<<<<< HEAD");
+    expect(git(root, ["log", "-1", "--format=%s", "main"]).trim()).toBe("main change");   // nothing landed
+  });
+
+  it("an agent resolves the conflict IN PLACE and the merge lands — its work streams while it runs", async () => {
+    await bothSidesMove();
+    const c = finalizeTask(root, "marketing", "task-506", { style: "squash" });
+    stub(RESOLVES + " && echo 'agent: merged both sides'");
+
+    const { end, out, events } = await fixWithAi(c);
+    expect(end.ok).toBe(true);
+    expect(end).toMatchObject({ files: ["app.txt"], target: "main" });
+    // the progress the dialog renders: the command, the agent's own output, the verdict
+    expect(events.some((e) => e.t === "cmd")).toBe(true);
+    expect(out).toContain("agent: merged both sides");
+    expect(out).toContain("merge committed → main");
+    expect(events[events.length - 1]).toMatchObject({ t: "end", ok: true });
+    // …and the merge is really committed before "done" is ever shown
     expect(git(root, ["show", "HEAD:app.txt"]).trim()).toBe("line1\nmerged by agent\nline3");
     expect(git(root, ["log", "-1", "--format=%s", "main"]).trim()).toBe("bridza: finalize marketing/task-506 → main");
     expect(conflictedFiles(root)).toEqual([]);
-    expect(git(root, ["status", "--porcelain"]).trim()).toBe("");   // merge committed, nothing left behind
+    expect(git(root, ["status", "--porcelain"]).trim()).toBe("");   // nothing left behind
     expect(pendingConflict(root, "main")).toBe(null);
   });
 
   it("an agent resolves the OUT-OF-PLACE merge too; the worktree is torn down, the user's checkout untouched", async () => {
     await bothSidesMove();
     git(root, ["checkout", "-qb", "feature-x"]);               // user sits on another branch
+    const c = finalizeTask(root, "marketing", "task-506", { style: "squash" });
+    expect(c.dir).not.toBe(root);
     stub(RESOLVES);
 
-    const r = finalizeTask(root, "marketing", "task-506", { style: "squash" });
-    expect(r.ok).toBe(true);
-    expect(r.aiResolved.files).toEqual(["app.txt"]);
+    const { end } = await fixWithAi(c);
+    expect(end.ok).toBe(true);
+    expect(end.files).toEqual(["app.txt"]);
     expect(git(root, ["show", "main:app.txt"]).trim()).toBe("line1\nmerged by agent\nline3");
     expect(currentBranch(root)).toBe("feature-x");
     expect(fs.existsSync(path.join(wtBase, "_finalize", ".git"))).toBe(false);
@@ -605,38 +629,38 @@ describe("finalize → merge conflict", () => {
   });
 
   // The index can LIE: `git add` on a file full of markers clears its unmerged
-  // entry. Success is judged on CONTENT, or finalize would commit `<<<<<<<`.
+  // entry. Success is judged on CONTENT, or the dialog would commit `<<<<<<<`.
   it("never counts a merge as resolved while conflict markers remain, even when the agent staged the file", async () => {
     await bothSidesMove();
+    const c = finalizeTask(root, "marketing", "task-506", { style: "squash" });
     stub("printf 'stray edit\\n' >> app.txt && git add app.txt");   // edits + stages, resolves nothing
 
-    const r = finalizeTask(root, "marketing", "task-506", { style: "squash" });
-    expect(r.ok).toBe(false);
-    expect(r.conflict).toBe(true);
-    expect(r.files).toEqual(["app.txt"]);
-    expect(r.ai).toMatchObject({ ok: false, reason: "unresolved" });
+    const { end, out } = await fixWithAi(c);
+    expect(end).toMatchObject({ ok: false, reason: "unresolved", files: ["app.txt"] });
+    expect(out).toContain("markers are still in the files");
     expect(fs.readFileSync(path.join(root, "app.txt"), "utf8")).toContain("<<<<<<<");
     expect(git(root, ["log", "-1", "--format=%s", "main"]).trim()).toBe("main change");   // nothing landed
   });
 
-  it("an agent that touches nothing is not a resolution — the conflict is handed on untouched", async () => {
+  it("an agent that touches nothing is not a resolution — the conflict is handed back untouched", async () => {
     await bothSidesMove();
+    const c = finalizeTask(root, "marketing", "task-506", { style: "squash" });
     stub("true");                                              // exits 0, changes nothing
 
-    const r = finalizeTask(root, "marketing", "task-506", { style: "squash" });
-    expect(r.conflict).toBe(true);
-    expect(r.ai).toMatchObject({ ok: false, reason: "unresolved" });
+    const { end } = await fixWithAi(c);
+    expect(end).toMatchObject({ ok: false, reason: "unresolved", left: ["app.txt"] });
     expect(git(root, ["ls-files", "-u"]).trim().split("\n")).toHaveLength(3);
   });
 
   it("an agent that fails leaves the conflict exactly as git left it — VS Code + Finish still work", async () => {
     await bothSidesMove();
-    stub("exit 1");                                            // the agent ran and died
+    const c = finalizeTask(root, "marketing", "task-506", { style: "squash" });
+    expect(c.dir).toBe(root);
+    stub("echo 'boom' >&2; exit 1");                           // the agent ran and died
 
-    const r = finalizeTask(root, "marketing", "task-506", { style: "squash" });
-    expect(r.conflict).toBe(true);
-    expect(r.dir).toBe(root);
-    expect(r.ai).toMatchObject({ ok: false, reason: "agent-failed" });
+    const { end, out } = await fixWithAi(c);
+    expect(end).toMatchObject({ ok: false, reason: "agent-failed" });
+    expect(out).toContain("boom");                             // stderr streams too, so the user sees WHY
     // the unmerged index is INTACT — a failed attempt must not stage anything,
     // or VS Code's 3-way merge editor has nothing to run on
     expect(git(root, ["ls-files", "-u"]).trim().split("\n")).toHaveLength(3);
@@ -650,45 +674,102 @@ describe("finalize → merge conflict", () => {
     expect(git(root, ["show", "main:app.txt"]).trim()).toBe("line1\nmerged by hand\nline3");
   });
 
-  it("never auto-resolves a paused REBASE — its detached HEAD can't be finished onto the target", async () => {
+  it("stopping the agent mid-merge kills it and leaves the conflict exactly as git left it", async () => {
     await bothSidesMove();
+    const c = finalizeTask(root, "marketing", "task-506", { style: "squash" });
+    stub("sleep 30; " + RESOLVES);                             // still working when the user hits Stop
+
+    const h = resolveConflictWithAi(root, { dir: c.dir, pipeline: "marketing", task: "task-506", target: c.target }, () => { });
+    await new Promise((r) => setTimeout(r, 300));
+    h.kill();
+    expect(await h.done).toMatchObject({ ok: false, reason: "stopped" });
+    expect(git(root, ["ls-files", "-u"]).trim().split("\n")).toHaveLength(3);
+    expect(fs.readFileSync(path.join(root, "app.txt"), "utf8")).toContain("<<<<<<< HEAD");
+  });
+
+  // A paused REBASE sits on a DETACHED HEAD: finishConflict would commit the
+  // resolution off the target branch entirely, so the agent is never let near
+  // it. The state is built by hand here — `finalizeTask({style:"rebase"})` can't
+  // currently reach a conflict in-place at all (it rebases a branch that is
+  // already checked out in the task's worktree, which git refuses outright —
+  // a pre-existing bug, see fix.md "Known, untouched").
+  it("never resolves a merge paused on a DETACHED HEAD — it can't be committed onto the target", async () => {
+    await bothSidesMove();
+    git(root, ["checkout", "-q", "--detach", "main"]);
+    try { git(root, [...t, "merge", "--squash", taskBranchName("marketing", "task-506")]); } catch (e) { /* conflicts, as intended */ }
+    expect(conflictedFiles(root)).toEqual(["app.txt"]);
+    expect(currentBranch(root)).toBe("");                      // nothing to commit onto
     stub(RESOLVES);                                            // would resolve — must never run
 
-    const r = finalizeTask(root, "marketing", "task-506", { style: "rebase" });
-    expect(r.conflict).toBe(true);
-    expect(r.ai).toEqual({ ok: false, reason: "detached" });
-    expect(currentBranch(r.dir)).toBe("");                     // mid-rebase = no branch to commit onto
+    const { end } = await fixWithAi({ dir: root, target: "main" });
+    expect(end).toMatchObject({ ok: false, reason: "detached" });
+    expect(fs.readFileSync(path.join(root, "app.txt"), "utf8")).toContain("<<<<<<<");   // agent never ran
     expect(git(root, ["log", "-1", "--format=%s", "main"]).trim()).toBe("main change");
   });
 
   it("BRIDZA_AI_MERGE=0 skips the agent entirely and hands the conflict straight to the human", async () => {
     await bothSidesMove();
+    const c = finalizeTask(root, "marketing", "task-506", { style: "squash" });
     stub(RESOLVES);                                            // would resolve — must never run
     process.env.BRIDZA_AI_MERGE = "0";
     try {
-      const r = finalizeTask(root, "marketing", "task-506", { style: "squash" });
-      expect(r.conflict).toBe(true);
-      expect(r.ai).toEqual({ ok: false, reason: "disabled" });
+      const { end } = await fixWithAi(c);
+      expect(end).toMatchObject({ ok: false, reason: "disabled" });
       expect(fs.readFileSync(path.join(root, "app.txt"), "utf8")).toContain("<<<<<<< HEAD");
     } finally { delete process.env.BRIDZA_AI_MERGE; }
   });
 
-  it("a second Finalize never re-runs the agent over a conflict already handed to the human", async () => {
+  // Found while driving the endpoint over real HTTP: the bridge resolves the
+  // repo root through `git rev-parse --show-toplevel` (/private/var/… on macOS)
+  // while a caller may hold the unresolved path (/var/…), so `dir` and `root`
+  // can name the SAME checkout by different strings. Tearing the merge down used
+  // to `rm -rf` whatever `git worktree remove` refused — which was the user's
+  // entire repository.
+  it("never deletes a real checkout when the conflict dir and the repo root spell the same path differently", async () => {
     await bothSidesMove();
-    stub("exit 1");
-    expect(finalizeTask(root, "marketing", "task-506", { style: "squash" }).conflict).toBe(true);
+    const c = finalizeTask(root, "marketing", "task-506", { style: "squash" });
+    expect(c.dir).toBe(root);
+    fs.writeFileSync(path.join(root, "app.txt"), "line1\nmerged by hand\nline3\n");
+    git(root, ["add", "app.txt"]);
+    // the same checkout reached through a symlinked PARENT — exactly how
+    // /var/… and /private/var/… name one directory on macOS. path.resolve()
+    // does not collapse it, so `dir !== root` even though it is the same repo.
+    // …a symlinked PARENT, so the path itself is a real directory entry and an
+    // rm -rf on it walks straight into the repo (the link is not what gets
+    // unlinked). /var → /private/var is exactly this shape.
+    const linkParent = path.join(tmp("bridza-link-"), "up");
+    fs.symlinkSync(path.dirname(root), linkParent, "dir");
+    const link = path.join(linkParent, path.basename(root));
+    expect(fs.lstatSync(link).isSymbolicLink()).toBe(false);
+    expect(path.resolve(link)).not.toBe(path.resolve(root));
 
-    // the user is now mid-resolution in VS Code; an agent that rewrites the file
-    // would trample that work, so the pending conflict is re-surfaced untouched
-    stub(RESOLVES);
-    const r2 = finalizeTask(root, "marketing", "task-506", { style: "squash" });
-    expect(r2.conflict).toBe(true);
-    expect(r2.dir).toBe(root);
-    expect(r2.aiResolved).toBeUndefined();
-    expect(fs.readFileSync(path.join(root, "app.txt"), "utf8")).toContain("<<<<<<< HEAD");
-    expect(git(root, ["ls-files", "-u"]).trim().split("\n")).toHaveLength(3);
+    const f = finishConflict(root, { dir: link, pipeline: "marketing", task: "task-506", target: "main" });
+    expect(f.ok).toBe(true);
+    expect(fs.existsSync(path.join(root, ".git"))).toBe(true);                     // the repo is STILL THERE
+    expect(fs.readdirSync(root).length).toBeGreaterThan(1);
+    expect(git(root, ["show", "main:app.txt"]).trim()).toBe("line1\nmerged by hand\nline3");
+
+    // and an abort it can't carry out as a worktree removal REFUSES instead of
+    // deleting the checkout
+    const ab = abortConflict(root, { dir: link });
+    expect(ab.ok).toBe(false);
+    expect(ab.error).toContain("not a disposable merge worktree");
+    expect(fs.existsSync(path.join(root, ".git"))).toBe(true);
+  });
+
+  it("a merge already resolved by hand isn't handed to an agent at all", async () => {
+    await bothSidesMove();
+    const c = finalizeTask(root, "marketing", "task-506", { style: "squash" });
+    fs.writeFileSync(path.join(root, "app.txt"), "line1\nmerged by hand\nline3\n");
+    git(root, ["add", "app.txt"]);
+    stub(RESOLVES);                                            // would overwrite the human's work
+
+    const { end } = await fixWithAi(c);
+    expect(end).toMatchObject({ ok: false, reason: "no-conflict" });
+    expect(fs.readFileSync(path.join(root, "app.txt"), "utf8").trim()).toBe("line1\nmerged by hand\nline3");
   });
 });
+
 
 describe("retargetTask — change a task's flow/type after creation", () => {
   it("switching flow DISCARDS progress: drops stage commits, rewrites stages + empty tracking", async () => {

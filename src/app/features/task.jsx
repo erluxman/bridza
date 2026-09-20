@@ -175,21 +175,19 @@ export function TaskDetail({ dir, proj, pipeline, task, tools, runningStages, on
   };
 
   const finalize = async (resolveMain, mainCommitMessage) => {
-    // #49 — a conflicting merge now goes to an agent before it goes to a human,
-    // and that call can run for minutes. Say so, or the wait looks like a hang.
-    flash("finalizing… (committing pending changes, and letting an agent resolve any conflict)", 20000);
+    flash("finalizing… (committing any pending changes)", 8000);   // stays while opencode writes the message
     const r = await api.finalize(dir, { pipeline: pipeline.id, task: task.id, resolveMain, mainCommitMessage });
-    // `r.ai` = an agent was tried on this merge just now; without it the conflict
-    // was simply re-surfaced from an earlier attempt, so don't blame the agent.
+    // #49 — a conflict is handed to the DIALOG, not to an agent behind the
+    // user's back: the dialog's "Fix with AI" button runs one, streaming.
     if (r.conflict) {
       const n = `${r.files.length} file${r.files.length === 1 ? "" : "s"}`;
       setConflict(r);
-      flash(`merge conflict on ${r.target} — ${r.ai ? `the agent couldn't resolve ${n}, over to you` : `${n} need resolving`}`, 5000);
+      flash(`merge conflict on ${r.target} — ${n} to resolve: fix with AI, or take it to VS Code`, 5000);
       return;
     }
     if (r.needsResolve) { setResolveOpen(true); flash("your checkout of main has uncommitted changes — review and resolve below", 4000); return; }
     setResolveOpen(false);
-    if (r.ok) { flash(r.aiResolved ? `${r.aiResolved.tool} resolved ${r.aiResolved.files.length} conflict${r.aiResolved.files.length === 1 ? "" : "s"} + merged → ${r.target}` : (r.autocommit ? `committed “${r.autocommit.message}” + merged → ${r.target}` : (r.mainResolved ? `${r.mainResolved.action === "stash" ? "stashed main" : "committed main"} + merged → ${r.target}` : `merged → ${r.target}`)), 4800); onChange(); }
+    if (r.ok) { flash(r.autocommit ? `committed “${r.autocommit.message}” + merged → ${r.target}` : (r.mainResolved ? `${r.mainResolved.action === "stash" ? "stashed main" : "committed main"} + merged → ${r.target}` : `merged → ${r.target}`), 4800); onChange(); }
     else flash(r.error, 4800);
   };
   const openVscode = async () => {
@@ -207,10 +205,17 @@ export function TaskDetail({ dir, proj, pipeline, task, tools, runningStages, on
     flash(r.ok ? "opened the conflicted checkout in VS Code — pick what to keep per file" : r.error, 6000);
   };
   const finishConflictHere = async () => {
-    const r = await api.finishConflict(dir, { dir: conflict && conflict.dir, pipeline: pipeline.id, task: task.id, target: conflict && conflict.target });
+    const r = await api.finishConflict(dir, { dir: conflict && conflict.dir, pipeline: pipeline.id, task: task.id, target: conflict && conflict.target, message: conflict && conflict.message });
     if (r.ok) { setConflict(null); flash(`merge completed → ${r.target} updated`, 4800); onChange(); return; }
     if (r.stillConflicting) flash(`still ${r.files.length} file${r.files.length === 1 ? "" : "s"} to resolve — open VS Code and pick what to keep`, 6000);
     else flash(r.error || "couldn't finish the merge", 4800);
+  };
+  // #49 — the agent landed the merge from inside the dialog: the board is stale
+  // the moment it does, but the dialog stays open on its "done" state so the
+  // result (which agent, how many files, which commit) is read, not flashed past.
+  const conflictResolvedByAi = (r) => {
+    flash(`${r.tool} resolved ${r.files.length} conflict${r.files.length === 1 ? "" : "s"} + merged → ${r.target}`, 6000);
+    onChange();
   };
   const abortMerge = async () => {
     if (!window.confirm("Abort this merge? The paused merge is cancelled and the target branch is left exactly as it was before.")) return;
@@ -489,23 +494,24 @@ export function TaskDetail({ dir, proj, pipeline, task, tools, runningStages, on
       {diffCommit && <DiffView dir={dir} commit={diffCommit} commits={timeline} onCommit={setDiffCommit} pipeline={pipeline.id} task={task.id} flash={flash} onEdited={() => { onChange(); loadTimeline(); }} onClose={() => setDiffCommit(null)} />}
       {diffBranch && <DiffView dir={dir} branch pipeline={pipeline.id} task={task.id} flash={flash} onEdited={() => { onChange(); loadTimeline(); }} onClose={() => setDiffBranch(false)} />}
       {resolveOpen && <DiffView dir={dir} working pipeline={pipeline.id} task={task.id} flash={flash} onResolve={(action, m) => finalize(action, m)} onClose={() => setResolveOpen(false)} />}
-      {conflict && <ConflictDialog conflict={conflict} openInVscode={openConflictInVscode} onFinish={finishConflictHere} onAbort={abortMerge} onClose={() => setConflict(null)} />}
+      {conflict && <ConflictDialog dir={dir} pipeline={pipeline.id} task={task.id} conflict={conflict} openInVscode={openConflictInVscode} onFinish={finishConflictHere} onAbort={abortMerge} onResolved={conflictResolvedByAi} onClose={() => setConflict(null)} />}
       {fileOpen && <FileModal dir={dir} pipeline={pipeline.id} task={task.id} path={fileOpen} flash={flash} onEdited={() => { onChange(); loadTimeline(); }} onSaved={() => { onChange(); loadTimeline(); }} onClose={() => setFileOpen(null)} />}
     </>
   );
 }
 
-// #49 — the human is the FALLBACK now, so say what the agent already tried.
-// Keyed by the `ai.reason` finalize reports; no key = a conflict re-surfaced
-// from an earlier attempt (a second Finalize press never re-runs the agent).
-const AI_ATTEMPT = {
-  unresolved: "An agent tried this merge first and left the files it wasn't sure about.",
-  "agent-failed": "The agent crashed or timed out on this merge.",
-  "finish-failed": "The agent resolved the files but the merge couldn't be committed.",
-  "no-agent": "No CLI agent is installed, so nothing tried this merge automatically.",
-  detached: "This is a paused rebase — an agent can't land it safely, so it's over to you.",
-  disabled: "Agent-assisted merging is off (BRIDZA_AI_MERGE=0).",
-  default: "This merge is still paused.",
+// #49 — why the agent DIDN'T land it. The human keeps every option either way;
+// this line only says what just happened, so the next click is an informed one.
+const AI_FAILED = {
+  unresolved: "The agent couldn't work all of it out, so it left those files exactly as git did — nothing was staged.",
+  "agent-failed": "The agent crashed, timed out, or exited non-zero. The conflict is untouched.",
+  "finish-failed": "The agent resolved every file, but committing the merge failed.",
+  "no-agent": "No CLI agent is installed (claude / opencode), so nothing can try this automatically.",
+  detached: "This is a paused rebase — its detached HEAD can't be committed onto the target branch, so an agent is never let near it.",
+  disabled: "Agent-assisted merging is switched off (BRIDZA_AI_MERGE=0).",
+  stopped: "You stopped the agent. The conflict is exactly where it was.",
+  "no-conflict": "Nothing is conflicting in that folder any more.",
+  default: "The agent didn't land this merge.",
 };
 
 /* #15 — a merge hit a conflict. The reporter's ask: don't make the user drop to
@@ -513,37 +519,118 @@ const AI_ATTEMPT = {
    user is handed off to VS Code with the parameters already set (a window on the
    EXACT directory where the merge is paused, so Source Control shows Accept
    Current / Accept Incoming / Accept Both), and resolution is finished -- or the
-   merge abandoned -- back in this dialog. In-app accept buttons are a natural
-   follow-up; VS Code already has the eye-free 3-way editor baked in. */
-function ConflictDialog({ conflict, openInVscode, onFinish, onAbort, onClose }) {
+   merge abandoned -- back in this dialog.
+
+   #49 — and before any of that, a FOURTH option: hand the merge to a coding
+   agent. It is a button, not an automatic step, because it is the user's call
+   and it can run for minutes. Pressing it moves the dialog through three states
+   — idle → running → done/failed — and the agent's output streams into the pane
+   below while it works, so the wait is legible instead of a frozen spinner.
+   "Done" only appears once the merge is actually COMMITTED on the target. */
+function ConflictDialog({ dir, pipeline, task, conflict, openInVscode, onFinish, onAbort, onClose, onResolved }) {
+  const [phase, setPhase] = useState("idle");        // idle | running | done | failed
+  const [log, setLog] = useState("");
+  const [result, setResult] = useState(null);
+  const abortRef = useRef(null);
+  const logRef = useRef(null);
+  const running = phase === "running";
+  const n = conflict.files.length;
+  const plural = n === 1 ? "" : "s";
+  useEffect(() => { if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight; }, [log]);
+  // leaving mid-run aborts the fetch, and the bridge kills the agent on the
+  // disconnect — an orphaned agent must never keep writing into a merge nobody
+  // is watching.
+  useEffect(() => () => { if (abortRef.current) abortRef.current.abort(); }, []);
+
+  const fixWithAi = async () => {
+    setPhase("running"); setLog(""); setResult(null);
+    const ac = new AbortController();
+    abortRef.current = ac;
+    let end = null;
+    try {
+      end = await api.aiResolveConflict(dir, { dir: conflict.dir, pipeline, task, target: conflict.target, message: conflict.message }, (ev) => {
+        if (ev.t === "out") setLog((s) => s + ev.d);
+        else if (ev.t === "cmd") setLog((s) => s + "$ " + ev.cmd + "\n");
+        else if (ev.t === "cwd") setLog((s) => s + "· in " + ev.dir + "\n");
+      }, ac.signal);
+    } catch (e) { end = { ok: false, reason: "agent-failed", error: String((e && e.message) || e) }; }
+    if (ac.signal.aborted) return;                   // stopped by the user — stop() owns the phase
+    abortRef.current = null;
+    const r = end || { ok: false, reason: "agent-failed", error: "the agent's output ended without a verdict" };
+    setResult(r);
+    setPhase(r.ok ? "done" : "failed");
+    if (r.ok) onResolved(r);                         // refresh the board; the dialog stays on "done"
+  };
+  const stop = () => {
+    const ac = abortRef.current;
+    if (!ac) return;
+    abortRef.current = null;
+    ac.abort();
+    setPhase("failed"); setResult({ reason: "stopped" });
+  };
+  const close = () => { if (abortRef.current) abortRef.current.abort(); onClose(); };
+
+  const head = phase === "done" ? { tone: "var(--accent-2)", label: "MERGED" }
+    : running ? { tone: "var(--accent)", label: "RESOLVING" }
+      : { tone: "var(--danger)", label: "CONFLICT" };
   return (
-    <div className="modal-bg" onClick={onClose}>
+    <div className="modal-bg" onClick={running ? undefined : close}>
       <div className="diffwin" onClick={(e) => e.stopPropagation()}>
         <div className="diff-hd">
           <div className="row" style={{ gap: 8, minWidth: 0 }}>
-            <span className="mono" style={{ fontSize: 11, color: "var(--danger)", whiteSpace: "nowrap" }}>CONFLICT</span>
+            <span className="mono" style={{ fontSize: 11, color: head.tone, whiteSpace: "nowrap" }}>{head.label}</span>
             <b style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: 13 }}>
-              {conflict.files.length} file{conflict.files.length === 1 ? "" : "s"} conflict on {conflict.target}
+              {phase === "done"
+                ? `${n} file${plural} merged into ${(result && result.target) || conflict.target}`
+                : `${n} file${plural} conflict on ${conflict.target}`}
             </b>
           </div>
           <div className="row">
-            <button className="btn ghost sm" onClick={onClose} title="Keep the merge paused and close this dialog">✕</button>
+            <button className="btn ghost sm" onClick={close} title={running ? "Stops the agent and leaves the merge paused" : "Keep the merge paused and close this dialog"}>✕</button>
           </div>
         </div>
-        <div style={{ padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
-          <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>
-            {AI_ATTEMPT[(conflict.ai || {}).reason] || AI_ATTEMPT.default}{" "}
-            The merge into <code className="mono">{conflict.target}</code> needs a decision on each file below.
-            Open them in VS Code and pick what to keep — <b>Accept Current</b>, <b>Accept Incoming</b> or
-            <b> Accept Both</b> — then finish the merge here. No terminal needed.
-          </p>
-          <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
-            {conflict.files.map((f) => <code key={f} className="mono" style={{ fontSize: 11, padding: "2px 6px", background: "var(--bg-2)", borderRadius: 4, border: "1px solid var(--bd)" }}>{f}</code>)}
-          </div>
+        <div style={{ padding: 16, display: "flex", flexDirection: "column", gap: 12, overflow: "auto" }}>
+          {phase === "done" ? (
+            <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: "var(--accent-2)" }}>
+              ✓ <b>{result.tool}</b> resolved {n} conflicted file{plural} and the merge is committed on{" "}
+              <code className="mono">{result.target}</code>{result.head ? <> as <code className="mono">{String(result.head).slice(0, 7)}</code></> : null}.
+            </p>
+          ) : running ? (
+            <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>
+              An agent is resolving the merge in <code className="mono">{conflict.dir}</code> — it reads both sides, follows this repo's
+              own merge guidelines, and Bridza commits it only once every marker is gone. This can take a few minutes; watch it below.
+            </p>
+          ) : (
+            <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>
+              {phase === "failed" ? <b style={{ color: "var(--danger)" }}>{AI_FAILED[(result || {}).reason] || AI_FAILED.default}{" "}</b> : null}
+              The merge into <code className="mono">{conflict.target}</code> needs a decision on each file below. Hand it to an agent with
+              <b> Fix with AI</b>, or open them in VS Code and pick what to keep — <b>Accept Current</b>, <b>Accept Incoming</b> or
+              <b> Accept Both</b> — then finish the merge here. No terminal needed.
+              {(result || {}).error ? <><br /><code className="mono" style={{ fontSize: 11, color: "var(--txt-3)" }}>{result.error}</code></> : null}
+            </p>
+          )}
+          {phase !== "done" && (
+            <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
+              {conflict.files.map((f) => <code key={f} className="mono" style={{ fontSize: 11, padding: "2px 6px", background: "var(--bg-2)", borderRadius: 4, border: "1px solid var(--bd)" }}>{f}</code>)}
+            </div>
+          )}
+          {(running || log) && <div className="term" ref={logRef}>{log || "…"}</div>}
           <div className="row" style={{ gap: 6 }}>
-            <button className="btn" onClick={openInVscode} title="Opens a VS Code window on the exact folder where the merge is paused — its Source Control lists these files as 'Merge Changes'">⧉ Resolve in VS Code</button>
-            <button className="btn primary" onClick={onFinish} title="Every conflict resolved in the editor — commit the finished merge and update main">✓ Finish merge</button>
-            <button className="btn danger" onClick={onAbort} title="Cancel the merge; the target branch returns to how it was before">Abort merge</button>
+            {phase === "done" ? (
+              <button className="btn primary" onClick={onClose} title="Close — the merge is already committed">Done</button>
+            ) : running ? (
+              <button className="btn danger" onClick={stop} title="Kill the agent; the conflict stays exactly as it is">■ Stop the agent</button>
+            ) : (
+              <>
+                <button className="btn primary" onClick={fixWithAi} disabled={!!conflict.detached}
+                  title={conflict.detached ? "A paused rebase sits on a detached HEAD — an agent can't land it safely" : "Let a coding agent resolve the conflict and commit the merge, streaming its work here"}>
+                  ✨ {phase === "failed" ? "Try AI again" : "Fix with AI"}
+                </button>
+                <button className="btn" onClick={openInVscode} title="Opens a VS Code window on the exact folder where the merge is paused — its Source Control lists these files as 'Merge Changes'">⧉ Resolve in VS Code</button>
+                <button className="btn" onClick={onFinish} title="Every conflict resolved in the editor — commit the finished merge and update main">✓ Finish merge</button>
+                <button className="btn danger" onClick={onAbort} title="Cancel the merge; the target branch returns to how it was before">Abort merge</button>
+              </>
+            )}
           </div>
         </div>
       </div>

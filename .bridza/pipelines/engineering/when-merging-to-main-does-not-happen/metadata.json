@@ -9,7 +9,7 @@
   "template": "",
   "outputMode": "docs",
   "branch": "bridza/engineering/when-merging-to-main-does-not-happen",
-  "target": "main",
+  "target": "better_merge_mechanism",
   "stages": [
     "repro",
     "fix",
