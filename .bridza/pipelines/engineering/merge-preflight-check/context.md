@@ -42,3 +42,22 @@ result and add nothing to it.
       a real two-sided conflict listing the right path, missing target branch,
       already-merged branch.
 - [ ] `pnpm test`, `pnpm lint`, `pnpm build` pass.
+
+## FOLDED IN by #88 — the gated Finalize button (was #92, delivers #50)
+
+`merge-button-gating` was archived and its scope moved here: the check and the
+button that consumes it are one slice, not two tickets. The UI half must ship
+with the helper.
+
+- [ ] `Finalize → <target>` is disabled when preflight `state === "conflict"`,
+      with a tooltip naming the conflicting files.
+- [ ] Enabled when `state` is `clean`; for `up-to-date` the button reads
+      "Already merged" and is disabled.
+- [ ] `state: "unknown"` does NOT disable the button — it shows a warning and
+      lets the user proceed, so a preflight failure can't strand a task.
+- [ ] The panel always says what to do next (merge the target in, resolve via
+      [[conflict-open-in-vscode]], or re-check) and offers a manual "Re-check";
+      the check also re-runs after a stage run finishes on that task.
+- [ ] Nothing auto-merges, auto-rebases or auto-pushes as a side effect.
+- [ ] Component coverage: conflict → disabled + reason, clean → enabled,
+      unknown → enabled with warning, re-check updates the state.

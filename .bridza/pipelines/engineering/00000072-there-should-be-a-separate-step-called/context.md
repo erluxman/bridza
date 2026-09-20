@@ -18,3 +18,5 @@ commits reachable for the run ledger. This ticket is therefore gated on
 the new strategy". Do not build a stage for it before that decision lands.
 
 Grouped into milestone **ms-git-merge**.
+
+## ARCHIVED by #88 — already satisfied — `finalizeTask` in `server/bridza-run.js` defaults to `style = "squash"`. Whether squash stays the default is [[define-merge-strategy]]'s call, not a build ticket.

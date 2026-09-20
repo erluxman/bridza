@@ -37,3 +37,17 @@ resolving outside the app.
       existing `BRIDZA_TOOL_OVERRIDE` pattern), missing `code` → disabled,
       abort → clean worktree.
 - [ ] `pnpm test`, `pnpm lint`, `pnpm build` pass.
+
+## SCOPE NOTE by #88 — this is the whole conflict UX for now (#15 + #49)
+
+Two tickets were archived into this one:
+
+- **#15 `more-conflicts-user-experience-should`** — the raw idea. Its other half
+  (most conflicts are `.bridza` JSON state, not code) is
+  [[conflict-auto-union-bridza-state]], which runs *before* this path and should
+  remove most of the conflicts this ticket would otherwise have to show.
+- **#49 `when-merging-to-main-does-not-happen`** — asked for an AI-resolved
+  merge. That spec is written up in `ai-assisted-conflict-merge` (#89, archived
+  as deferred, not deleted). Deliberately deferred: auto-union plus a VS Code
+  hand-off is cheap and certain, an agent resolving merges is neither. Unarchive
+  #89 only if conflicts still reach the user after both of those ship.

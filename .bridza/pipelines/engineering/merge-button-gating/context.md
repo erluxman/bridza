@@ -32,3 +32,5 @@ stale check must never permanently trap a task.
 - [ ] vitest/component coverage: conflict → disabled + reason, clean → enabled,
       unknown → enabled with warning, re-check updates the state.
 - [ ] `pnpm test`, `pnpm lint`, `pnpm build` pass.
+
+## ARCHIVED by #88 — folded into [[merge-preflight-check]]; the spec written here was copied there verbatim. One slice, not two tickets.

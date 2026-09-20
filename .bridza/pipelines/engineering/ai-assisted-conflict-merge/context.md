@@ -43,3 +43,5 @@ on the target branch, without that click.
       accept → clean preflight; non-zero exit → recoverable worktree; discard →
       pre-attempt state.
 - [ ] `pnpm test`, `pnpm lint`, `pnpm build` pass.
+
+## ARCHIVED by #88 — deferred, not dropped. Ship [[conflict-auto-union-bridza-state]] and [[conflict-open-in-vscode]] first — they are cheap and certain. Unarchive this if conflicts still reach the user afterwards. The spec below stays valid.
