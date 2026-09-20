@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "next": 87,
+  "next": 88,
   "refs": {
     "marketing-growth/a-tiktok-video-about-what-bridza-harness": 2,
     "engineering/okay-i-just-have-an-idea-that-when-i-ope": 4,
@@ -76,7 +76,8 @@
     "engineering/atlas-scan-cache-and-ignore": 83,
     "engineering/atlas-shell-and-file-map": 84,
     "engineering/allow-me-to-select-target-branch-from": 85,
-    "engineering/tags-or-badges-like-trello-or-github": 86
+    "engineering/tags-or-badges-like-trello-or-github": 86,
+    "engineering/the-time-complexity-for-idea-to-a": 87
   },
   "deleted": [
     "engineering/truncation-check-idea",
