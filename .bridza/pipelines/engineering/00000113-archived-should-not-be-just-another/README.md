@@ -2,14 +2,14 @@
 
 `bridza/engineering/archived-should-not-be-just-another`  ·  pipeline `engineering`
 
-`█████░░░░░░░░░░░`  **1/3** stages  ·  1m 17s tracked  ·  in-progress
+`███████████░░░░░`  **2/3** stages  ·  9m 32s tracked  ·  in-progress
 
 ## At a glance
 
 | # | Stage | Status | Time | Output | Runs |
 |--:|-------|--------|------|--------|-----:|
 | 1 | spec | ✅ done | 1m 17s | 2 files | 1 |
-| 2 | build | ⏳ idle | — | — | — |
+| 2 | build | ✅ done | 8m 15s | 2 files | 1 |
 | 3 | review | ⏳ idle | — | — | — |
 
 ## The story
@@ -22,9 +22,13 @@
 
 <sub>claude · session `26f2848b-b40b-4bff-b81c-6d230ac72209` · exit 0</sub>
 
-### 2. build — ⏳ idle
+### 2. build — ✅ done · 8m 15s
 
-_not run yet_
+**Asked** — Task: archived should not be just another section in the Kanban , It should be hidden and appear when we intentionally want… archived should not be just another section in the Kanban view it should be a button on the top bar or title bar where it will open these items from like floating dialog from 
+
+**Output** — `src/app/__tests__/kanban-empty-columns.test.jsx`, `src/app/features/board.jsx`
+
+<sub>opencode · session `ses_f3fa5c805ffezetqi0J4Dt4Eva` · exit 0</sub>
 
 ### 3. review — ⏳ idle
 
