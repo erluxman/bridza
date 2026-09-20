@@ -9,7 +9,7 @@
   "template": "",
   "outputMode": "docs",
   "branch": "bridza/engineering/better-merging-strategy-to-reference",
-  "target": "main",
+  "target": "better_merge_mechanism",
   "stages": [
     "dissect"
   ],
