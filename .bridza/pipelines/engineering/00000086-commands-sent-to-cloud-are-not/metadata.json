@@ -18,5 +18,34 @@
   "routing": {},
   "status": "in-progress",
   "finalized": false,
-  "tracking": {}
+  "tracking": {
+    "repro": {
+      "status": "done",
+      "seconds": 972,
+      "runs": [
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: Commands sent to cloud are not responding for some reason",
+          "startedAt": "2026-09-20T10:24:26.199Z",
+          "status": "done",
+          "finishedAt": "2026-09-20T10:24:57.035Z",
+          "exit": 0,
+          "files": [
+            ".bridza/pipelines/engineering/00000086-commands-sent-to-claude-are-not/context.md",
+            ".bridza/pipelines/engineering/00000086-commands-sent-to-claude-are-not/metadata.json",
+            ".bridza/pipelines/engineering/00000086-commands-sent-to-cloud-are-not/context.md",
+            ".bridza/refs.json",
+            "repro.md",
+            "review.md",
+            "server/bridza-run.js",
+            "src/app/__tests__/bridza-run.test.js"
+          ],
+          "sessionId": "ses_f41a77d6dffez862Z5g8onzsmx",
+          "error": null,
+          "log": "$ opencode run --format json --dangerously-skip-permissions \"System instructions:\\nYou are a debugger. Reproduce the reported bug: find the failing path, capture exact steps/inputs and the observed vs expected behavior,…\"\n· model: TOOL DEFAULT (no --model/-m flag — opencode's own config decides)\n· step · 14199 tokens\n· step · 18984 tokens\n· step · 27492 tokens\n· step · 38066 tokens\n· step · 41894 tokens\n`repro.md` has been verified and documents the reproduction steps, observed vs expected behavior, and root cause.\n· step · 42755 tokens"
+        }
+      ]
+    }
+  }
 }

@@ -721,7 +721,8 @@ export function runStage(root, body, emit) {
       rawEmit(ev);
     };
     const end = (obj) => { if (ended) return; ended = true; if (runKey) ACTIVE_RUNS.delete(runKey); emit({ t: "end", ...obj }); resolve(obj); };
-    const { pipeline, task, stage, prompt, system, shell = [], workingDir = ".", stageContext, stageName, taskTitle, wallSeconds } = body || {};
+    const { pipeline, task, stage, prompt, system, shell = [], workingDir = ".", stageContext, stageName, taskTitle, wallSeconds, timeout } = body || {};
+    const timeoutMs = Number(timeout) || 120000;
     const picked = resolveRunnableTool(body && body.tool);
     if (picked.error) return end({ exit: 1, errorKind: picked.error.startsWith("unknown") ? "unknown-tool" : "no-tool", error: picked.error });
     const tool = picked.tool;
@@ -944,11 +945,25 @@ export function runStage(root, body, emit) {
     // detached → own process group, so a stop kills the tool AND its children
     const child = spawn(tool.bin, args, { cwd: W, env: childEnv, stdio: ["ignore", "pipe", "pipe"], detached: true });
     runEntry.kill = () => { stopRequested = true; killTree(child); };
+    let timeoutOccurred = false;
+    const timer = setTimeout(() => {
+      if (ended) return;
+      timeoutOccurred = true;
+      emit({ t: "out", d: `✖ tool timed out after ${Math.round(timeoutMs / 1000)}s\n` });
+      killTree(child);
+    }, timeoutMs);
     child.stdout.on("data", onStdout);
     child.stderr.on("data", (d) => emit({ t: "out", d: d.toString() }));
-    child.on("error", (e) => resultCommit(1, "failed", "spawn", String(e.message || e)));
-    child.on("exit", () => { if (stopRequested) resultCommit(1, "stopped", "stopped", "stopped by user"); });
+    child.on("error", (e) => {
+      clearTimeout(timer);
+      resultCommit(1, "failed", "spawn", String(e.message || e));
+    });
+    child.on("exit", () => {
+      if (stopRequested && !timeoutOccurred) resultCommit(1, "stopped", "stopped", "stopped by user");
+    });
     child.on("close", (code) => {
+      clearTimeout(timer);
+      if (timeoutOccurred) return resultCommit(1, "failed", "timeout", `tool timed out after ${Math.round(timeoutMs / 1000)}s`);
       if (stopRequested) return resultCommit(code || 1, "stopped", "stopped", "stopped by user");
       if (code) return resultCommit(code, "failed", "exit", "tool exited with code " + code);
       if (toolError) return resultCommit(1, "failed", "tool-error", toolError);

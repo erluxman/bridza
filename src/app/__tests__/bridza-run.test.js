@@ -196,6 +196,13 @@ describe("runStage — one commit per stage", () => {
     expect(plog).toContain("no prompt text");   // record still notes the empty input…
     expect(DEFAULT_STAGE_PROMPT.trim().length).toBeGreaterThan(0);  // …but a real default is sent to the tool
   });
+
+  it("fails with timeout error if the tool takes longer than timeout", async () => {
+    stub("sleep 2");
+    const { end } = await run({ timeout: 100 });
+    expect(end).toMatchObject({ exit: 1, status: "failed", errorKind: "timeout" });
+    expect(end.error).toMatch(/timed out after/);
+  });
 });
 
 // #4/#5 — the configured tool may not be installed; fall back to an installed
