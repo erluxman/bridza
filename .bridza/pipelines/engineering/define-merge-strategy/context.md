@@ -24,3 +24,21 @@ Specify the new merging strategy for reference branches to avoid losing commit c
       `reduce-the-amount-of-commits-for-the`) versus reproducibility of what an
       agent acted on — and how it trades them off. They pull in opposite
       directions; picking one silently is how we got the squash default.
+
+## PLAN BOARD NOTE (added by #88, board triage)
+
+This ticket was previously dissected (commit `af16342`, on its own branch) into
+seven spec sub-tasks: `merge-strategy-goal-ranking`, `merge-method-decision-adr`,
+`run-ledger-reachability-contract`, `task-branch-deletion-policy`,
+`finalize-merge-style-surface`, `merge-strategy-acceptance-matrix`,
+`archive-tag-backfill-policy`. That split never landed on `main`, and it is not
+being revived: seven tickets to write one spec is the over-dissection the user
+already pushed back on for #23. Their stale plan-board nodes have been removed.
+
+Every question those seven raised is already an acceptance criterion above —
+goal ranking, merge method, ledger reachability, branch-deletion policy and the
+finalize surface. Answer them here, in one 2h spec, and hand the result to
+[[implement-merge-strategy]] and the new preflight slice
+[[merge-preflight-check]].
+
+Grouped into milestone **ms-git-merge**.

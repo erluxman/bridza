@@ -105,9 +105,250 @@
         "engineering/logo-animation-component"
       ],
       "any": []
+    },
+    "engineering/merge-preflight-check": {
+      "all": [
+        "engineering/define-merge-strategy"
+      ],
+      "any": []
+    },
+    "engineering/merge-button-gating": {
+      "all": [
+        "engineering/merge-preflight-check"
+      ],
+      "any": []
+    },
+    "engineering/conflict-open-in-vscode": {
+      "all": [
+        "engineering/merge-preflight-check"
+      ],
+      "any": []
+    },
+    "engineering/ai-assisted-conflict-merge": {
+      "all": [
+        "engineering/merge-preflight-check"
+      ],
+      "any": []
+    },
+    "engineering/do-not-allow-merge-domain-until-the": {
+      "all": [
+        "engineering/merge-button-gating"
+      ],
+      "any": []
+    },
+    "engineering/more-conflicts-user-experience-should": {
+      "all": [
+        "engineering/conflict-open-in-vscode",
+        "engineering/conflict-auto-union-bridza-state"
+      ],
+      "any": []
+    },
+    "engineering/when-merging-to-main-does-not-happen": {
+      "all": [
+        "engineering/ai-assisted-conflict-merge"
+      ],
+      "any": []
+    },
+    "engineering/you-just-should-be-able-to-change-the": {
+      "all": [
+        "engineering/task-target-branch-selector"
+      ],
+      "any": []
+    },
+    "engineering/reduce-the-amount-of-commits-for-the": {
+      "all": [
+        "engineering/implement-merge-strategy"
+      ],
+      "any": []
+    },
+    "engineering/there-should-be-a-separate-step-called": {
+      "all": [
+        "engineering/define-merge-strategy"
+      ],
+      "any": []
+    },
+    "engineering/every-task-when-they-are-converted-into": {
+      "all": [
+        "engineering/migration-existing-tasks"
+      ],
+      "any": []
+    },
+    "engineering/auto-advance-seems-to-only-works-at-the": {
+      "all": [
+        "engineering/auto-advance-state-truth-toggle",
+        "engineering/auto-advance-progress-badges",
+        "engineering/auto-advance-stop-and-resume"
+      ],
+      "any": []
+    },
+    "engineering/highlight-selected-task-or-work-item-if": {
+      "all": [
+        "engineering/highlight-running-task-in-sidebar",
+        "engineering/url-path-sync-for-selected-task"
+      ],
+      "any": []
+    },
+    "engineering/create-pr-button-in-task-detail": {
+      "all": [
+        "engineering/create-pr-browser-compose-link",
+        "engineering/create-pr-via-gh-cli"
+      ],
+      "any": []
+    },
+    "engineering/creating-pr-failed-it-should-take-the": {
+      "all": [
+        "engineering/create-pr-via-gh-cli"
+      ],
+      "any": []
+    },
+    "engineering/animate-the-logo-when-app-starts-for": {
+      "all": [
+        "engineering/logo-welcome-screen-integration"
+      ],
+      "any": []
+    },
+    "engineering/i-should-be-able-to-rearrange-the": {
+      "all": [
+        "engineering/kanban-columns-drag-reorder",
+        "engineering/kanban-archive-issue-cards"
+      ],
+      "any": []
+    },
+    "engineering/card-archiving-is-not-working-when": {
+      "all": [
+        "engineering/kanban-archive-issue-cards",
+        "engineering/conflict-auto-union-bridza-state"
+      ],
+      "any": []
+    },
+    "engineering/the-time-complexity-for-idea-to-a": {
+      "all": [
+        "engineering/task-enumeration-read-path"
+      ],
+      "any": []
     }
   },
   "milestones": [
+    {
+      "id": "ms-git-merge",
+      "title": "Git merge, conflicts & branch targeting",
+      "due": "",
+      "tasks": [
+        "engineering/better-merging-strategy-to-reference",
+        "engineering/define-merge-strategy",
+        "engineering/implement-merge-strategy",
+        "engineering/verify-merge-strategy",
+        "engineering/merge-preflight-check",
+        "engineering/merge-button-gating",
+        "engineering/conflict-open-in-vscode",
+        "engineering/conflict-auto-union-bridza-state",
+        "engineering/ai-assisted-conflict-merge",
+        "engineering/task-target-branch-selector",
+        "engineering/do-not-allow-merge-domain-until-the",
+        "engineering/more-conflicts-user-experience-should",
+        "engineering/when-merging-to-main-does-not-happen",
+        "engineering/you-just-should-be-able-to-change-the",
+        "engineering/reduce-the-amount-of-commits-for-the",
+        "engineering/there-should-be-a-separate-step-called"
+      ],
+      "needs": []
+    },
+    {
+      "id": "ms-agent-reliability",
+      "title": "Agent execution reliability",
+      "due": "",
+      "tasks": [
+        "engineering/commands-sent-to-claude-are-not",
+        "engineering/only-claude-can-auto-advance-opencode",
+        "engineering/purchase-the-selected-model-and-display",
+        "engineering/every-stage-floor-should-be-in-auto",
+        "engineering/when-opening-a-task-or-card-it-should"
+      ],
+      "needs": []
+    },
+    {
+      "id": "ms-auto-advance-transparency",
+      "title": "Auto-advance transparency",
+      "due": "",
+      "tasks": [
+        "engineering/auto-advance-chain-registry",
+        "engineering/auto-advance-state-truth-toggle",
+        "engineering/auto-advance-progress-badges",
+        "engineering/auto-advance-stop-and-resume",
+        "engineering/auto-advance-seems-to-only-works-at-the"
+      ],
+      "needs": [
+        "ms-agent-reliability"
+      ]
+    },
+    {
+      "id": "ms-numbered-folders",
+      "title": "Numbered-prefix folder naming at scale",
+      "due": "",
+      "tasks": [
+        "engineering/number-prefix-contract",
+        "engineering/task-enumeration-read-path",
+        "engineering/task-creation-write-path",
+        "engineering/naming-contract-tests",
+        "engineering/ui-ref-display",
+        "engineering/migration-existing-tasks",
+        "engineering/every-task-when-they-are-converted-into"
+      ],
+      "needs": [
+        "ms-git-merge"
+      ]
+    },
+    {
+      "id": "ms-create-pr-button",
+      "title": "Create PR from a task",
+      "due": "",
+      "tasks": [
+        "engineering/create-pr-button-in-task-detail",
+        "engineering/create-pr-browser-compose-link",
+        "engineering/create-pr-via-gh-cli",
+        "engineering/creating-pr-failed-it-should-take-the"
+      ],
+      "needs": [
+        "ms-git-merge"
+      ]
+    },
+    {
+      "id": "ms-kanban-board-ux",
+      "title": "Kanban board & plan canvas UX",
+      "due": "",
+      "tasks": [
+        "engineering/i-should-be-able-to-rearrange-the",
+        "engineering/kanban-columns-drag-reorder",
+        "engineering/kanban-archive-issue-cards",
+        "engineering/card-archiving-is-not-working-when",
+        "engineering/setting-to-hide-columns-in-kanban-that",
+        "engineering/a-shortcut-to-search-among-the-tasks-or",
+        "engineering/ok-when-i-press-command-and-mouse-will",
+        "engineering/long-press-and-drag-to-create-a"
+      ],
+      "needs": []
+    },
+    {
+      "id": "ms-highlight-selected-running-item",
+      "title": "Highlight running task & URL path sync",
+      "due": "",
+      "tasks": [
+        "engineering/highlight-running-task-in-sidebar",
+        "engineering/url-path-sync-for-selected-task",
+        "engineering/highlight-selected-task-or-work-item-if"
+      ],
+      "needs": []
+    },
+    {
+      "id": "ms-task-detail-editing",
+      "title": "Task detail editing & real terminal",
+      "due": "",
+      "tasks": [
+        "engineering/i-should-be-able-to-change-any-details",
+        "engineering/display-terminal-despite-not-being-in"
+      ],
+      "needs": []
+    },
     {
       "id": "ms-welcome-dialog",
       "title": "Welcome dialog on app open",
@@ -121,101 +362,48 @@
       "needs": []
     },
     {
-      "id": "ms-better-merging",
-      "title": "Better Merging Strategy",
+      "id": "ms-logo-first-launch",
+      "title": "First-launch delight (logo + confetti)",
       "due": "",
       "tasks": [
-        "engineering/define-merge-strategy",
-        "engineering/implement-merge-strategy",
-        "engineering/verify-merge-strategy",
-        "engineering/better-merging-strategy-to-reference"
-      ],
-      "needs": []
-    },
-    {
-      "id": "ms-ay5tg",
-      "title": "Major Bug Fix",
-      "due": "",
-      "tasks": [
-        "engineering/every-stage-floor-should-be-in-auto",
-        "engineering/you-just-should-be-able-to-change-the",
-        "engineering/more-conflicts-user-experience-should",
-        "engineering/every-task-when-they-are-converted-into"
+        "engineering/logo-first-launch-detection",
+        "engineering/logo-animation-component",
+        "engineering/logo-welcome-screen-integration",
+        "engineering/animate-the-logo-when-app-starts-for",
+        "engineering/when-the-inbox-is-0-show-a-confetti"
       ],
       "needs": [
         "ms-welcome-dialog"
       ]
     },
     {
-      "id": "ms-xyzmr",
-      "title": "UX Impromement",
+      "id": "ms-settings-and-adaptive-ui",
+      "title": "Settings page & adaptive UI",
       "due": "",
       "tasks": [
-        "engineering/i-should-be-able-to-rearrange-the",
-        "engineering/kanban-archive-issue-cards",
-        "engineering/kanban-columns-drag-reorder",
-        "engineering/highlight-selected-task-or-work-item-if",
-        "engineering/auto-advance-seems-to-only-works-at-the",
-        "engineering/ok-when-i-press-command-and-mouse-will"
+        "engineering/vs-code-like-setting-page",
+        "engineering/usage-based-design-changes-automatically"
+      ],
+      "needs": []
+    },
+    {
+      "id": "ms-scale-and-insight",
+      "title": "Scale & codebase insight",
+      "due": "",
+      "tasks": [
+        "engineering/the-time-complexity-for-idea-to-a",
+        "engineering/system-design-diagrams-to-understand"
       ],
       "needs": [
-        "ms-ay5tg"
+        "ms-numbered-folders"
       ]
     },
     {
-      "id": "ms-numbered-folders",
-      "title": "Numbered-prefix folder naming at scale",
+      "id": "ms-launch-marketing",
+      "title": "Launch marketing",
       "due": "",
       "tasks": [
-        "engineering/number-prefix-contract",
-        "engineering/task-enumeration-read-path",
-        "engineering/task-creation-write-path",
-        "engineering/naming-contract-tests",
-        "engineering/ui-ref-display",
-        "engineering/migration-existing-tasks"
-      ],
-      "needs": []
-    },
-    {
-      "id": "ms-highlight-selected-running-item",
-      "title": "Highlight selected running task & URL path sync",
-      "due": "",
-      "tasks": [
-        "engineering/highlight-running-task-in-sidebar",
-        "engineering/url-path-sync-for-selected-task"
-      ],
-      "needs": []
-    },
-    {
-      "id": "ms-auto-advance-transparency",
-      "title": "Auto-advance transparency",
-      "due": "",
-      "tasks": [
-        "engineering/auto-advance-chain-registry",
-        "engineering/auto-advance-state-truth-toggle",
-        "engineering/auto-advance-progress-badges",
-        "engineering/auto-advance-stop-and-resume"
-      ],
-      "needs": []
-    },
-    {
-      "id": "ms-create-pr-button",
-      "title": "Create PR button in task detail",
-      "due": "",
-      "tasks": [
-        "engineering/create-pr-browser-compose-link",
-        "engineering/create-pr-via-gh-cli"
-      ],
-      "needs": []
-    },
-    {
-      "id": "ms-logo-first-launch",
-      "title": "Logo animation on first launch",
-      "due": "",
-      "tasks": [
-        "engineering/logo-first-launch-detection",
-        "engineering/logo-animation-component",
-        "engineering/logo-welcome-screen-integration"
+        "marketing-growth/a-tiktok-video-about-what-bridza-harness"
       ],
       "needs": []
     }
@@ -361,34 +549,6 @@
       "x": 1582,
       "y": 1941
     },
-    "engineering/archive-tag-backfill-policy": {
-      "x": -331,
-      "y": 2655
-    },
-    "engineering/finalize-merge-style-surface": {
-      "x": 1233,
-      "y": 2032
-    },
-    "engineering/merge-method-decision-adr": {
-      "x": 878,
-      "y": 2352
-    },
-    "engineering/merge-strategy-acceptance-matrix": {
-      "x": 630,
-      "y": 2098
-    },
-    "engineering/merge-strategy-goal-ranking": {
-      "x": 754,
-      "y": 1736
-    },
-    "engineering/run-ledger-reachability-contract": {
-      "x": 1278,
-      "y": 1551
-    },
-    "engineering/task-branch-deletion-policy": {
-      "x": -466,
-      "y": 1968
-    },
     "engineering/only-claude-can-auto-advance-opencode": {
       "x": 1190,
       "y": 1718
@@ -404,6 +564,30 @@
     "engineering/when-the-inbox-is-0-show-a-confetti": {
       "x": 778,
       "y": 1980
+    },
+    "engineering/merge-preflight-check": {
+      "x": -1157,
+      "y": 1150
+    },
+    "engineering/merge-button-gating": {
+      "x": -790,
+      "y": 1120
+    },
+    "engineering/conflict-open-in-vscode": {
+      "x": -790,
+      "y": 1210
+    },
+    "engineering/ai-assisted-conflict-merge": {
+      "x": -790,
+      "y": 1300
+    },
+    "engineering/conflict-auto-union-bridza-state": {
+      "x": -1157,
+      "y": 1300
+    },
+    "engineering/task-target-branch-selector": {
+      "x": -1157,
+      "y": 1450
     }
   },
   "sizes": {
@@ -511,6 +695,48 @@
     "engineering/create-pr-via-gh-cli": 4,
     "engineering/logo-first-launch-detection": 1,
     "engineering/logo-animation-component": 2,
-    "engineering/logo-welcome-screen-integration": 2
+    "engineering/logo-welcome-screen-integration": 2,
+    "engineering/merge-preflight-check": 4,
+    "engineering/merge-button-gating": 3,
+    "engineering/conflict-open-in-vscode": 4,
+    "engineering/conflict-auto-union-bridza-state": 5,
+    "engineering/ai-assisted-conflict-merge": 6,
+    "engineering/task-target-branch-selector": 4,
+    "engineering/better-merging-strategy-to-reference": 1,
+    "engineering/do-not-allow-merge-domain-until-the": 1,
+    "engineering/more-conflicts-user-experience-should": 1,
+    "engineering/when-merging-to-main-does-not-happen": 1,
+    "engineering/you-just-should-be-able-to-change-the": 1,
+    "engineering/reduce-the-amount-of-commits-for-the": 2,
+    "engineering/there-should-be-a-separate-step-called": 2,
+    "engineering/every-task-when-they-are-converted-into": 1,
+    "engineering/auto-advance-seems-to-only-works-at-the": 1,
+    "engineering/highlight-selected-task-or-work-item-if": 1,
+    "engineering/create-pr-button-in-task-detail": 1,
+    "engineering/creating-pr-failed-it-should-take-the": 2,
+    "engineering/animate-the-logo-when-app-starts-for": 1,
+    "engineering/i-should-be-able-to-rearrange-the": 1,
+    "engineering/okay-i-just-have-an-idea-that-when-i-ope": 1,
+    "engineering/commands-sent-to-claude-are-not": 6,
+    "engineering/only-claude-can-auto-advance-opencode": 4,
+    "engineering/purchase-the-selected-model-and-display": 4,
+    "engineering/every-stage-floor-should-be-in-auto": 3,
+    "engineering/when-opening-a-task-or-card-it-should": 3,
+    "engineering/kanban-archive-issue-cards": 5,
+    "engineering/kanban-columns-drag-reorder": 4,
+    "engineering/card-archiving-is-not-working-when": 4,
+    "engineering/setting-to-hide-columns-in-kanban-that": 2,
+    "engineering/a-shortcut-to-search-among-the-tasks-or": 3,
+    "engineering/ok-when-i-press-command-and-mouse-will": 4,
+    "engineering/long-press-and-drag-to-create-a": 5,
+    "engineering/i-should-be-able-to-change-any-details": 4,
+    "engineering/display-terminal-despite-not-being-in": 5,
+    "engineering/when-the-inbox-is-0-show-a-confetti": 2,
+    "engineering/vs-code-like-setting-page": 8,
+    "engineering/usage-based-design-changes-automatically": 10,
+    "engineering/the-time-complexity-for-idea-to-a": 6,
+    "engineering/system-design-diagrams-to-understand": 10,
+    "engineering/organize-the-plan-board-into-milestones": 3,
+    "marketing-growth/a-tiktok-video-about-what-bridza-harness": 6
   }
 }
