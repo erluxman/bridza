@@ -18,5 +18,28 @@
   "routing": {},
   "status": "in-progress",
   "finalized": false,
-  "tracking": {}
+  "tracking": {
+    "spec": {
+      "status": "done",
+      "seconds": 104,
+      "runs": [
+        {
+          "tool": "claude",
+          "model": null,
+          "prompt": "Task: persist agent pickup choice",
+          "startedAt": "2026-09-20T15:13:04.921Z",
+          "status": "done",
+          "finishedAt": "2026-09-20T15:14:48.607Z",
+          "exit": 0,
+          "files": [
+            "acceptance.md",
+            "spec.md"
+          ],
+          "sessionId": "94a94266-2f9b-4f5d-8a4a-abac5fc9e356",
+          "error": null,
+          "log": "$ claude -p \"Task: persist agent pickup choice\" --output-format stream-json --verbose --dangerously-skip-permissions --permission-mode acceptEdits --append-system-prompt \"You are a senior engineer. Write spec.md + acceptance.md from the task intent only. The smallest spec that answers what, why, and how we'll know it works — n…\"\n· model: TOOL DEFAULT (no --model/-m flag — claude's own config decides)\n· claude ready · claude-opus-5 · 74 tools\nI'll look at the task metadata + any captured intent first.\n· Bash ls -la && cat .bridza/pipelines/engineering/00000103-persist-agent-pickup-choice/metadata…\n· Bash echo \"=== context.md ===\" && cat .bridza/pipelines/engineering/00000103-persist-agent-pic…\n· Bash grep -rn \"opencode\" --include=*.js --include=*.jsx --include=*.ts -l . --exclude-dir=node…\n· Bash grep -rln \"opencode\" src server core electron docs 2>/dev/null | head -30 && echo \"---tre…\n· Bash grep -rn \"opencode\" src/app/features/task.jsx src/app/features/flow.jsx src/app/features/…\n· Bash sed -n 1,90p src/app/features/views.jsx\n· Bash sed -n 150,300p src/app/features/task.jsx\n· Bash grep -rn \"routing\" src server core docs --include=*.js --include=*.jsx --include=*.md | h…\n· Bash grep -rn \"routing\" src server core docs | head -30\n· Bash grep -n \"tool\" server/bridza-run.js | head -60 && echo \"=== bridge routes ===\" && grep -n…\n· Bash grep -n \"automateTask\" -A40 server/bridza-run.js | sed -n 1,70p\n· Bash grep -n \"readTaskMeta\\|writeTaskMeta\\|function saveTaskMeta\" server/bridza-run.js | head …\n· Bash sed -n 520,545p server/bridza-store.js && echo \"=== reuse endpoint (setTaskReuse pattern)…\nEnough context. Writing the spec.\n· Write /Users/risky/projects/erluxman.com/bridza.bridza-tasks/engineering/persist-agent-pickup-c…\n· Write /Users/risky/projects/erluxman.com/bridza.bridza-tasks/engineering/persist-agent-pickup-c…\nWrote `spec.md` + `acceptance.md` (replaced stale ones from task #10x at root).\n\n**Core finding:** agent pick lives only in `StageRunner` React state, seeded from `lastRunTool(runs)` (`src/app/features/views.jsx:28`) → exists only after a run, only in that window. Auto-advance rebuilds bodies from a client snapshot and falls back to `def.tool` → `opencode` (`src/app/features/task.jsx:235`).\n\n**Spec shape:**\n- Store in task `metadata.json` under the already-reserved `routing: {}` → `routing[\"<stageId>\"] = { tool, model }`, on the task branch next to `tracking`.\n- Write at *pick* time (new `setStageRouting` + `POST /api/bridza/task/routing`, modelled on `setTaskReuse`), plus `runStage` keeping it in step with what actually ran.\n- Read precedence: `routing[stage]` → last run → `def.tool` → `opencode`; server resolves `body.tool || routing[stage].tool` so window-less/background runs keep the choice.\n\nOut of scope: pipeline/global defaults, separate routing UI, back-filling existing tasks.\n· done · 16 turns · 100s · $0.9301"
+        }
+      ]
+    }
+  }
 }
