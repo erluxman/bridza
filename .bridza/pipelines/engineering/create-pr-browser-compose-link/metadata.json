@@ -11,7 +11,31 @@
     "build",
     "review"
   ],
-  "tracking": {},
+  "tracking": {
+    "spec": {
+      "status": "done",
+      "seconds": 82,
+      "runs": [
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: Create PR button — GitHub compose link in browser",
+          "startedAt": "2026-09-20T06:08:42.884Z",
+          "status": "done",
+          "finishedAt": "2026-09-20T06:09:36.183Z",
+          "exit": 0,
+          "files": [
+            "acceptance.md",
+            "spec.md"
+          ],
+          "sessionId": "ses_f42919c45ffeSy2W4TOq8i0lPe",
+          "error": null,
+          "log": "$ opencode run --format json --dangerously-skip-permissions \"System instructions:\\nYou are a senior engineer. Write spec.md + acceptance.md from the task intent only. The smallest spec that answers what, why, and how we…\"\n· model: TOOL DEFAULT (no --model/-m flag — opencode's own config decides)\n· step · 14282 tokens\n· step · 18948 tokens\n· step · 19672 tokens\n· step · 20225 tokens\n· step · 23933 tokens\n· step · 30354 tokens\n· step · 31014 tokens\n· step · 32283 tokens\n· step · 33770 tokens\n· step · 34039 tokens\nspec.md and acceptance.md created.\n· step · 34168 tokens"
+        }
+      ]
+    }
+  },
   "flow": "feature",
-  "template": ""
+  "template": "",
+  "branch": "bridza/engineering/create-pr-browser-compose-link"
 }

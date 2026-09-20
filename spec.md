@@ -1,19 +1,19 @@
-# Home-navigation logo heartbeat
+# Create PR button — GitHub compose link in browser
 
 ## What
 
-Whenever the app lands on the home board — the first render, and every return from the task detail, inbox, plan, or pipeline-flow view — the `⎇ Bridza` logo in the top-left sidebar header pulses like a heartbeat: a short, finite animation that plays and settles.
+Add a **Create PR** button to the task detail toolbar in `src/app/features/task.jsx` next to the existing `Finalize → target` action. When clicked, it opens the GitHub compare/PR compose URL in the browser:
+`https://github.com/<owner>/<repo>/compare/<target>...<branch>?expand=1`
 
 ## Why
 
-Coming back to home is the moment the eye has to re-anchor. A brief beat on the wordmark pulls focus to the product identity and the sidebar that anchors the whole UI, then gets out of the way. Tying it to the home view (rather than firing once ever) means the cue is there every time it is needed.
+Developers need a quick way to open GitHub's pre-filled pull request creation view directly from their task context without leaving the app, bridging local task branches to remote PR collaboration.
 
 ## How
 
-- In `src/app/App.jsx`, derive `atHome` from the view state (`!planOpen && !inboxOpen && !flowOpen && !activeTask`) and keep a `logoPulse` counter that increments in an effect whenever `atHome` turns true. The hook sits above the early returns so hook order stays stable.
-- Pass the counter to `Sidebar` (`src/app/features/nav.jsx`) as `pulseKey`. `Sidebar` renders the existing `.brand` element with `key={pulseKey}` and the `pulse` modifier class — the key change remounts the node, which is what restarts the CSS animation on every return home.
-- Define the animation in `src/app/bridza.css` as a CSS keyframe on `transform: scale()` only (no layout-affecting properties): two quick beats then a rest, ~1.2s per cycle, 3 cycles, then the element settles at its normal size. No JS animation loop, no new dependency.
-- Wrap the keyframe in a `@media (prefers-reduced-motion: no-preference)` guard so users who ask for reduced motion see a static logo.
-- No `localStorage` marker: the trigger is view state, so nothing is persisted.
+- Parse the GitHub owner and repository from `git remote get-url origin` (supporting both `https://github.com/o/r.git` and `git@github.com:o/r.git`) in `server/bridza-run.js`.
+- Provide a bridge endpoint and client API (`src/app/api/client.js`) to generate the PR compose URL for a task.
+- Render the **Create PR** button in `src/app/features/task.jsx`. Disable it with a tooltip if the repo has no GitHub origin or the task is finalized.
+- Open the resulting URL via `window.open(url)`.
 
-Out of scope: the landing-page logo in `src/pages/App.tsx`, animation triggered on project open / task start / reruns, a user setting to replay or disable the pulse, sound, and any change to the logo artwork itself.
+Out of scope: direct API-based PR creation via `gh` CLI, authentication flows, and non-GitHub hosting platforms.
