@@ -2,21 +2,25 @@
 
 `bridza/engineering/should-give-me-output-or-run-the`  ·  pipeline `engineering`
 
-`░░░░░░░░░░░░░░░░`  **0/3** stages  ·  — tracked  ·  in-progress
+`█████░░░░░░░░░░░`  **1/3** stages  ·  3m 19s tracked  ·  in-progress
 
 ## At a glance
 
 | # | Stage | Status | Time | Output | Runs |
 |--:|-------|--------|------|--------|-----:|
-| 1 | spec | ⏳ idle | — | — | — |
+| 1 | spec | ✅ done | 3m 19s | 2 files | 1 |
 | 2 | build | ⏳ idle | — | — | — |
 | 3 | review | ⏳ idle | — | — | — |
 
 ## The story
 
-### 1. spec — ⏳ idle
+### 1. spec — ✅ done · 3m 19s
 
-_not run yet_
+**Asked** — Task: should give me output or run the application in that branch separately so that I can test it before I merge it.
+
+**Output** — `acceptance.md`, `spec.md`
+
+<sub>claude · session `40ede104-a95b-4315-9a2e-adf1dc00ccf7` · exit 0</sub>
 
 ### 2. build — ⏳ idle
 

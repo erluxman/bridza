@@ -23,5 +23,28 @@
   },
   "status": "in-progress",
   "finalized": false,
-  "tracking": {}
+  "tracking": {
+    "spec": {
+      "status": "done",
+      "seconds": 199,
+      "runs": [
+        {
+          "tool": "claude",
+          "model": null,
+          "prompt": "Task: should give me output or run the application in that branch separately so that I can test it before I merge it.",
+          "startedAt": "2026-09-20T17:16:35.896Z",
+          "status": "done",
+          "finishedAt": "2026-09-20T17:19:55.044Z",
+          "exit": 0,
+          "files": [
+            "acceptance.md",
+            "spec.md"
+          ],
+          "sessionId": "40ede104-a95b-4315-9a2e-adf1dc00ccf7",
+          "error": null,
+          "log": "$ claude -p \"Task: should give me output or run the application in that branch separately so that I can test it before I merge it.\" --output-format stream-json --verbose --dangerously-skip-permissions --permission-mode acceptEdits --append-system-prompt \"You are a senior engineer. Write spec.md + acceptance.md from the task intent only. The smallest spec that answers what, why, and how we'll know it works — n…\"\n· model: TOOL DEFAULT (no --model/-m flag — claude's own config decides)\n· claude ready · claude-opus-5 · 74 tools\nI'll look at the task context first, then write the spec.\n· Bash ls -la && find .bridza/pipelines/engineering/00000107-should-give-me-output-or-run-the -t…\n· Bash echo \"=== context.md ===\" && cat .bridza/pipelines/engineering/00000107-should-give-me-ou…\n· Bash echo \"=== spec.md ===\" && cat spec.md && echo \"=== acceptance.md ===\" && cat acceptance.m…\n· Bash ls server core src/app src/app/features docs && wc -l server/*.js core/*.js src/app/featu…\n· Bash sed -n 1,120p server/bridza-run.js\n· Bash grep -n \"port\\|preview\\|spawn\\|dev server\\|serve\" server/bridza-run.js | head -40 && echo…\n· Bash grep -rn \"outputMode\" --include=*.js --include=*.jsx --include=*.md . | grep -v node_modu…\n· Bash grep -rn \"outputMode\" core server src docs 2>/dev/null | head -30; echo \"---feature flow-…\n· Bash grep -n \"app.post\\|app.get\\|route(\" server/bridge.js | head -60\n· Bash sed -n 1,120p server/bridge.js\n· Bash sed -n 460,560p server/bridza-run.js && echo \"=== termRun ===\" && grep -n \"export functio…\n· Bash grep -n \"outputs\" src/app/features/task.jsx src/app/features/flow.jsx server/bridza-run.j…\n· Bash grep -n \"add\\\", \\\"-A\\|commitPaths\\|add\\\", \\\"--all\\|\\\"add\\\"\" server/bridza-run.js | head -…\n· Bash grep -rn \"openExternal\\|target=\\\"_blank\\\"\\|xdg-open\\|\\\"open\\\"\" src/app electron server | …\n· Bash sed -n 790,845p src/app/features/task.jsx && echo \"=== client api ===\" && grep -n \"^  [a-…\n· Bash grep -n \"stopRun\\|reveal\\|openWorktree\\|termRun\\|const api\\|export const\" src/app/api/cli…\n  ✖ Exit code 1\n· Bash grep -n \"listActiveRuns\\|removeTaskWorktree\\|/state\\\"\" server/bridge.js server/bridza-run…\nGrounded enough. Writing the two docs.\n· Bash cat > spec.md <<'EOF'\n· Bash cat > acceptance.md <<'EOF'\nSpec + acceptance written. Replaced prior task's leftovers at repo root.\n\n**Design in one line:** stage gets `preview: { cmd, out }` → on successful run Bridza spawns `cmd` in that task's worktree with `$PORT` = free port, tracks it, task view shows live URL + Stop (or **Open** for a file artifact like an APK).\n\nKey calls, all grounded in existing code:\n- **Port, not fixed** — worktrees already isolate per task (`server/bridza-run.js:148`); parallel tasks + user's own app need distinct ports. `net.createServer().listen(0)`.\n- **Two terminal states, no guessing** — port accepts connection → `live`; process exits 0 with `out` present → `built`. Covers web app and APK/PDF case with one field pair.\n- **Artifact can't ride into branch** — stage result commit is `git add -A` (`server/bridza-run.js:828`), so `out` goes into the worktree's `git rev-parse --git-path info/exclude`.\n- **Auto-start on stage success** — intent said \"run it\", not \"offer to run it\". Stop is one click.\n- **Reuses existing plumbing** — process-group spawn/kill from `termRun`, registry shaped like `ACTIVE_RUNS`, state via the existing `/state` poll, `reveal` relaxed to accept files.\n\nCut as speculative: multiple previews per task, restart-on-branch-change, health checks, tunnels, embedded browser, emulator/device install.\n\nOne thing to flag: auto-start means a stage finishing unattended leaves a dev server running until stopped. That's what the intent asks for; it's the one place you may want the opposite default.\n· done · 20 turns · 196s · $1.4122"
+        }
+      ]
+    }
+  }
 }

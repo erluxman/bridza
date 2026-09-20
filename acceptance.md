@@ -1,17 +1,19 @@
-# Acceptance — Tags on a task, picked from a card with L
+# Acceptance — Preview a task's branch
 
-- [ ] Hovering a board card and pressing **L** opens a tag picker for that task — on every pipeline, including one with a single flow (where **L** does nothing today).
-- [ ] Typing a name in the picker and choosing a colour creates the tag, assigns it to the hovered task immediately, and the chip appears on the card without a reload.
-- [ ] Hovering a *different* card and pressing **L** lists the tag created earlier, selectable in one click — the registry is board-wide, not per task.
-- [ ] Clicking an assigned tag in the picker unassigns it; unassigning the last one leaves the card with no chips and no leftover `taskTags` entry.
-- [ ] A task can hold several tags at once, each rendering in its own colour, on the card and in the task header.
-- [ ] Creating a tag whose name slugs to an existing one reuses that tag instead of duplicating it or changing its colour.
-- [ ] Tags and assignments are stored in `.bridza/refs.json` as `tags` / `taskTags` and committed on the base branch — visible in `git show` of that branch tip, and surviving an app restart.
-- [ ] **F** on a hovered card opens the stage-flow menu with the same behaviour and the same two-or-more-flows condition **L** had before, confirm dialog included; **L** never opens the flow menu.
-- [ ] The card hint line names the live keys, and `Escape` closes whichever menu is open.
-- [ ] A repo whose `refs.json` predates this (no `tags`, no `taskTags`) loads with no tags and no error; a `taskTags` entry naming a tag that is not in the registry is ignored, not rendered, and does not crash the board.
-- [ ] Deleting a task removes its `taskTags` entry; the tags it used stay in the registry and are still offered on other tasks.
-- [ ] A failed save flashes the error and leaves the board showing the unchanged tags.
-- [ ] Tests cover: `createTag` idempotence and colour validation; `setTaskTags` dropping unknown slugs and de-duplicating; the task projection resolving slugs to `{ id, name, color }`; **L** opening the tag menu and **F** the flow menu from a hovered card.
-- [ ] The `tags` / `taskTags` shape is documented alongside the other `.bridza/` on-disk state in `docs/09-file-format.md`.
+- [ ] A stage whose def carries `preview.cmd` starts that command in the task's own worktree when the stage run finishes successfully — no button press needed.
+- [ ] The command runs with `$PORT` set to a port nothing was listening on, and the task view shows that port's URL as a clickable link once the port accepts a connection.
+- [ ] Two tasks previewed at the same time get two different ports and both stay reachable; neither touches the port the user's own app runs on.
+- [ ] The preview serves the **task branch's** code — a change made by the stage is visible in the browser at that URL before anything is merged.
+- [ ] **⏹ Stop** kills the preview and everything it spawned (no orphaned dev server, the port is free afterwards), and the row goes back to offering **▶ Preview**.
+- [ ] Pressing **▶ Preview** while one is already running for that task replaces it rather than stacking a second one.
+- [ ] A preview whose command exits non-zero shows `exited`, the exit code and the last output lines, instead of sitting on `starting` forever.
+- [ ] A stage with `preview.out` set whose command exits 0 shows `built` with an **Open** button that opens the produced file in the OS default app.
+- [ ] The file at `preview.out` never reaches the branch: after a preview and a following stage run, `git show` of the task branch does not contain it, and the worktree stays clean of it in `git status`.
+- [ ] Deleting or finalizing a task stops its preview first — no process is left running against a removed worktree.
+- [ ] Restarting the Bridza server leaves no orphaned preview processes, and the task view does not claim a preview is live when it is not.
+- [ ] A stage with no `preview` (or an empty `cmd`) behaves exactly as before: no button, no process, no state entry.
+- [ ] `preview` is editable per stage in the flow editor (command + artifact path), survives save/reload, and travels with an exported and re-imported flow or pipeline.
+- [ ] The engineering flows' code-changing stages (`build`, `fix`, `implementation`) ship with a working `preview` out of the box.
+- [ ] Tests cover: free-port allocation returning an unused port; start → `live` → stop lifecycle against a stub server command in a temp repo; a non-serving command with `out` landing on `built`; the artifact being excluded from the worktree's git; `/state` exposing previews.
+- [ ] The `preview` stage field is documented with the other stage fields in `docs/09-file-format.md`.
 - [ ] `pnpm test`, `pnpm lint`, `pnpm build` pass.

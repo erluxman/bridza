@@ -1,37 +1,39 @@
-# Tags on a task, picked from a card with L
+# Preview a task's branch — run it on its own port, or hand back the file it built
 
 ## What
 
-A task carries **tags** — a set of named, coloured labels, independent of its pipeline, flow, stage and #ref. Hovering a card on the board and pressing **L** opens a tag picker for that task; the picker both selects from tags that already exist and creates new ones (name + colour) on the spot. A tag created once is offered on every task from then on. Tags render as chips on the board card and in the task header.
+A stage can declare a **preview**: one shell command that makes that stage's work testable.
+
+```json
+{ "id": "build", "name": "Build", "preview": { "cmd": "pnpm dev --port $PORT", "out": "" } }
+```
+
+When a stage carrying a `preview` finishes successfully, Bridza runs `cmd` in **that task's worktree** with `$PORT` set to a port nothing is listening on, and tracks the process. The task view shows the preview's state: `starting`, then `live` with a clickable `http://localhost:<port>` and a **Stop** button once something accepts a connection on that port — or, for a command that produces a file instead of serving (`out` set, e.g. an APK), `built` with an **Open** button. Anything the command writes at `out` is excluded from git in that worktree, so a preview artifact can never ride into the branch. The same button restarts a preview on demand; one preview per task at a time.
+
+Every starter flow whose stage changes the codebase gets a `preview` (engineering `build`, `fix`, `implementation`), and the flow editor exposes `cmd` / `out` per stage like `shell` and `outputs` today.
 
 ## Why
 
-There is no per-task label today. The only classifiers a task has are structural — `type` (idea/bug/feature), `flow`, stage, archive state — all of them chosen from fixed sets the pipeline owns, and all of them meaning "where this task is in the machine". Nothing says what the work is *about* (`billing`, `regression`, `blocked-on-design`), so cross-cutting groupings live in the title or nowhere.
+A task's change is only reviewable as a diff right now. The worktree that holds it is a real checkout (`<repo>.bridza-tasks/<pipeline>/<task>`, `server/bridza-run.js:148-161`) and it is already isolated per task — but nothing ever starts it, so the only ways to try the change before merging are to open the worktree in an editor (`openWorktree`) and run it by hand, or to merge and find out. The user wants to click the branch, use it, then decide.
 
-**L** is the hover key the user wants for this, and it is taken: today it opens the *flow* menu (`src/app/features/board.jsx:88-94`), which is a rare, destructive action — retargeting discards stage commits — and is only bound at all when the pipeline has two or more flows. Tagging is the frequent one; it gets **L**, and the flow menu moves to **F**.
+Isolation is the reason a port has to be allocated rather than fixed: the user's own app is already on the project's default port, and several tasks run in parallel. And not every deliverable is a server — a stage may produce an APK, a PDF, a `prototype.html`. One field pair covers both: run the thing, or hand back the file the run produced.
+
+Artifacts must stay off the branch: a stage's result commit is `git add -A` in the worktree (`server/bridza-run.js:828`), so an untracked `app.apk` left behind by a preview would be committed by the next stage run.
 
 ## How
 
-**Where it lives.** Both the registry and the per-task assignment go in `.bridza/refs.json`, at the repo root on the base branch — the same place and for the same reason as `archived` (`server/bridza-store.js:370-382`): a task's `metadata.json` is read from its `bridza/*` branch tip, which is never pushed, so anything stored there cannot cross to another machine. Tags are board-wide display state, so they follow `archived`, not `routing`.
+**Stage field.** `preview: { cmd, out }` on the stage def in `core/domain.js`, alongside `shell` / `outputs`. `cmd` empty or absent = the stage has no preview and nothing changes for it. `out` is a worktree-relative path, optional. Flows and pipelines export/import the whole stage object (`core/domain.js:331`, `:345`), so previews travel with them without touching the file formats.
 
-```json
-"tags":     { "billing": { "name": "billing", "color": "violet" } },
-"taskTags": { "engineering/separate-tags-filled-for-each-org-item": ["billing", "regression"] }
-```
+**Runner** (`server/bridza-run.js`, next to the live-run registry at `:472-492`):
 
-The registry key is the slug (`safeRef` of the typed name); `name` keeps the typed casing for display. `color` is a name from a fixed palette (`TAG_PALETTE` in `core/domain.js`, shared by the server's validation and the picker's swatches), not a hex value, so tags theme with the rest of the app in light and dark. `readRefs` defaults both to `{}` — an old `refs.json` with neither key reads as "no tags" and never crashes. Deleting a task drops its `taskTags` entry in the same place the existing cleanup drops `refs.archived[key]` (`server/bridza-store.js:937`); registry entries are never auto-pruned.
+- `startPreview(root, pipeline, task, stage)` — resolves the stage's `preview`, `ensureTaskWorktree`s, picks a free port (`net.createServer().listen(0)`, read `address().port`, close), appends `out` to the worktree's exclude file (path from `git rev-parse --git-path info/exclude`, so the per-worktree file is hit, never the repo's `.gitignore`), then `spawn("sh", ["-c", cmd], { cwd: worktree, env: { ...process.env, PORT: port }, detached: true })` — same shape and same process-group kill as `termRun` (`:1025-1051`), so the dev server's children die with it. A preview already running for that task is stopped first.
+- The entry lives in a `PREVIEWS` map keyed `pipeline/task`: `{ pipeline, task, stage, port, url, status, exit, startedAt, log }` — `log` is the last 20 output lines, kept for the failure case. `status` is `starting` until either a TCP connect to `port` succeeds (→ `live`, `url` = the first `http(s)://…` the command printed, else `http://localhost:<port>`) or the process exits (→ `built` when it exited 0 and `out` exists, else `exited`).
+- `stopPreview(pipeline, task)` kills the group and drops the entry; `listPreviews()` returns the entries. Previews are stopped before `removeTaskWorktree` (task delete, finalize) and on server exit, so no process outlives the checkout it runs in.
 
-**Server.** Two functions in `server/bridza-store.js`, both modelled on `setTaskArchived` — read `refs.json`, mutate, `writeJSON`, `commitPaths` once:
+**Auto-start.** `runStage`'s success path starts the preview for the stage that just completed, when that stage declares one — the user asked for "run it, don't ask me". A failed or stopped run starts nothing.
 
-- `createTag(root, { name, color })` — slugifies, rejects an empty name or a colour outside the palette, returns the existing entry unchanged if the slug is already taken (create is idempotent, never a silent recolour).
-- `setTaskTags(root, pipeline, task, tagIds)` — validates the refs, keeps only slugs present in the registry, de-duplicates, writes the whole set for that task. An empty array clears the task's tags and removes the key.
+**Bridge + client.** `POST /api/bridza/preview/start` and `POST /api/bridza/preview/stop` in `server/bridge.js`, `api.startPreview` / `api.stopPreview` in `src/app/api/client.js`. `GET /api/bridza/state` carries `previews: listPreviews()` next to the existing `running:` key (`server/bridge.js:174`), so the task view learns the state from the poll it already does. `POST /api/bridza/reveal` accepts a file path as well as a folder (today `resolveDir` rejects anything that is not a directory, `server/bridge.js:31-39`) — that is the **Open** button for `out`.
 
-Exposed as `POST /api/bridza/tag/create` and `POST /api/bridza/task/tags` in `server/bridge.js`, and `api.createTag` / `api.setTaskTags` in `src/app/api/client.js`.
+**UI.** In the stage card in `src/app/features/task.jsx` (by the `outputs:` line, `:827`), stages with `preview.cmd` get a row: **▶ Preview** when nothing is running, and once it is, the status tag plus `http://localhost:<port>` as a real link (`target="_blank"` — Electron routes it to the browser, `electron/main.js:85`), an **Open** button when the status is `built`, and **⏹ Stop**. `exited` shows the exit code and the kept log lines. The stage editor in `src/app/features/flow.jsx` gets two inputs, `preview cmd` and `artifact`, next to the shell checks.
 
-**Reads.** `readRefs`' `tags` registry rides out on every pipeline projection in `readTasks` as `pipeline.tags` (like `flows`), and each task gets `tags: [{ id, name, color }]` resolved next to `archived` (`server/bridza-store.js:536`) — the UI never has to resolve slugs itself, and a slug whose registry entry is gone simply drops out of the projection.
-
-**UI.** In `src/app/features/board.jsx` the existing hover effect keeps its shape, with the bindings swapped: **L** opens `tagMenu` for the hovered card (bound whenever a card is hovered, unlike the flow menu's `flows.length >= 2` guard), **F** opens `flowMenu` on the same condition as today, `Escape` closes either, and the card's hint line reads `press L to tag` (plus `· F for flow` when the pipeline has several flows). The menu reuses `.proj-menu`, positioned like `flowMenu`: every registry tag as a toggleable row showing its colour dot and a check when assigned, a text input at the bottom with a row of palette swatches above it that creates a tag (name + the chosen colour, the swatches starting on the palette's next colour) and assigns it immediately. Toggling posts the new set and refreshes via the existing `onChange`; a failed post flashes the error and leaves the board untouched.
-
-Chips render from `task.tags` on the card (under the title, next to the running/done chip) and in the task header in `src/app/features/task.jsx:350`, as `.tag.tag-<color>` classes added to `src/app/bridza.css` alongside the existing `.tag.kind-*` rules.
-
-Out of scope: filtering or searching the board by tag, tag rename/delete/recolour after creation, tags on pipelines or on inbox items, per-pipeline tag namespaces, and any use of tags by agents or stage prompts.
+Out of scope: more than one preview per task, previews for stages that never ran, restarting a preview when the branch changes underneath it, health checks beyond "the port accepts a connection", tunnels or non-localhost URLs, embedding the preview in the app, and launching emulators or installing the artifact on a device.
