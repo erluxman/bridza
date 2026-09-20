@@ -18,5 +18,28 @@
   "routing": {},
   "status": "in-progress",
   "finalized": false,
-  "tracking": {}
+  "tracking": {
+    "spec": {
+      "status": "done",
+      "seconds": 128,
+      "runs": [
+        {
+          "tool": "claude",
+          "model": null,
+          "prompt": "Task: On the plan board, archived cards should not sit loose among the…",
+          "startedAt": "2026-09-20T14:40:43.888Z",
+          "status": "done",
+          "finishedAt": "2026-09-20T14:42:51.630Z",
+          "exit": 0,
+          "files": [
+            "acceptance.md",
+            "spec.md"
+          ],
+          "sessionId": "b20a6730-e276-4ceb-9bd6-c34f795902ce",
+          "error": null,
+          "log": "$ claude -p \"Task: On the plan board, archived cards should not sit loose among the…\" --output-format stream-json --verbose --dangerously-skip-permissions --permission-mode acceptEdits --append-system-prompt \"You are a senior engineer. Write spec.md + acceptance.md from the task intent only. The smallest spec that answers what, why, and how we'll know it works — n…\"\n· model: TOOL DEFAULT (no --model/-m flag — claude's own config decides)\n· claude ready · claude-opus-5 · 25 tools\nI'll look at the task metadata first to get full intent.\n· Bash cat .bridza/pipelines/engineering/00000095-on-the-plan-board-archived-cards-should/metada…\n· Bash cat .bridza/pipelines/engineering/00000095-on-the-plan-board-archived-cards-should/spec/p…\nTitle is truncated. Let me find the full idea text.\n· Bash grep -rl \"archived cards\" .bridza/ 2>/dev/null | head -20; echo \"---INBOX---\"; ls .bridza…\n· Bash cat .bridza/pipelines/engineering/00000095-on-the-plan-board-archived-cards-should/contex…\nFull intent captured. Now let me ground it in the actual plan board code.\n· Bash ls && echo \"---\" && grep -ril \"milestone\" --include=*.ts --include=*.tsx --include=*.js -…\n· Bash head -20 spec.md && echo \"=== ACCEPT ===\" && head -20 acceptance.md && echo \"=== GREP ===…\n· Bash wc -l src/app/features/plan.jsx core/domain.js src/app/__tests__/plan.test.js && echo \"==…\n· Bash grep -rni \"archiv\" src core | grep -v node_modules | head -40\n· Bash sed -n 1,140p src/app/features/plan.jsx\n· Bash sed -n 140,330p src/app/features/plan.jsx\n· Bash sed -n 330,500p src/app/features/plan.jsx\n· Bash sed -n 500,680p src/app/features/plan.jsx\n· Bash grep -n \"savePlan\\|readPlan\" -A 18 server/bridza-store.js | sed -n 1,60p\n· Bash grep -n \"export function savePlan\" -A 30 server/bridza-store.js; echo \"=== readPlan ===\";…\n· Bash sed -n 1019,1043p server/bridza-store.js; echo \"=== setTaskArchived ===\"; grep -n \"setTas…\n· Bash head -60 src/app/__tests__/plan.test.js && echo \"...\" && grep -n \"^describe\\|^  it(\\|^it(…\n· Bash git log --oneline -3 -- spec.md acceptance.md && grep -n \"archived\" server/bridza-store.j…\nEnough grounding. Writing the spec now.\n· Bash cat > spec.md <<'EOF'\n· Bash cat > acceptance.md <<'EOF'\nDone. `spec.md` + `acceptance.md` written at repo root.\n\n**Spec core** (`src/app/features/plan.jsx` + `server/bridza-store.js`):\n- Split `tasks` → live only, `archivedTasks` separate. Everything downstream (`byKey`, `planLayout`, `gateOf`, `msMembers`, `criticalPath`, dep pickers, selection box) excludes archived for free.\n- Milestone membership **filtered, not erased** — restore from kanban puts the card back in its milestone. Judgment call, called out explicitly in the spec.\n- One archive box, milestone chrome (`plan-ms archive`), own anchor `plan.archive = {x,y}`; cards laid out in a grid relative to the anchor, not from `plan.pos`. Drag moves the anchor only.\n- Not a milestone: no needs, no gating, no dropdown, no critical path — it never enters `plan.milestones`.\n- `readPlan`/`savePlan` gain `archive`; the exact-shape assertion in `plan.test.js:53` needs updating (flagged in the spec).\n\n**Out of scope, stated:** archive/restore from the plan board, resize/collapse/sort the box, per-card positions inside it, archived pipelines.\n\nTwo edge cases the intent didn't cover, decided in-spec rather than left open: all-tasks-archived still renders the canvas (not \"No tasks yet\"), and the box wraps to a new column after 8 rows so a large archive doesn't become an absurdly tall box.\n· done · 20 turns · 126s · $1.1941"
+        }
+      ]
+    }
+  }
 }
