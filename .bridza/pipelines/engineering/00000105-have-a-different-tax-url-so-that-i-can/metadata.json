@@ -23,6 +23,10 @@
     "fix": {
       "tool": "claude",
       "model": ""
+    },
+    "fix-review": {
+      "tool": "claude",
+      "model": ""
     }
   },
   "status": "in-progress",
