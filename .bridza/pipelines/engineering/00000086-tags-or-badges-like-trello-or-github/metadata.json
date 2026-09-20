@@ -1,0 +1,46 @@
+{
+  "v": 1,
+  "id": "tags-or-badges-like-trello-or-github",
+  "pipeline": "engineering",
+  "title": "tags or badges like Trello or github",
+  "ref": 86,
+  "type": "idea",
+  "flow": "feature",
+  "template": "",
+  "outputMode": "docs",
+  "branch": "bridza/engineering/tags-or-badges-like-trello-or-github",
+  "target": "main",
+  "stages": [
+    "spec",
+    "build",
+    "review"
+  ],
+  "routing": {},
+  "status": "in-progress",
+  "finalized": false,
+  "tracking": {
+    "spec": {
+      "status": "done",
+      "seconds": 78,
+      "runs": [
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: tags or badges like Trello or github",
+          "startedAt": "2026-09-20T09:37:25.555Z",
+          "status": "done",
+          "finishedAt": "2026-09-20T09:38:43.525Z",
+          "exit": 0,
+          "files": [
+            ".bridza/pipelines/engineering/00000086-tags-or-badges-like-trello-or-github/context.md",
+            "acceptance.md",
+            "spec.md"
+          ],
+          "sessionId": "ses_f41d28780ffe5n8jIl15nbgz15",
+          "error": null,
+          "log": "$ opencode run --format json --dangerously-skip-permissions \"System instructions:\\nYou are a senior engineer. Write spec.md + acceptance.md from the task intent only. The smallest spec that answers what, why, and how we…\"\n· model: TOOL DEFAULT (no --model/-m flag — opencode's own config decides)\n· step · 14270 tokens\n· step · 19346 tokens\n· step · 20034 tokens\n· step · 20507 tokens\n· step · 23826 tokens\n· step · 26955 tokens\n· step · 27048 tokens\n· step · 27504 tokens\n· step · 28413 tokens\n· step · 28946 tokens\n· step · 33149 tokens\n· step · 36798 tokens\n· step · 37128 tokens\n· step · 38182 tokens\n`spec.md` and `acceptance.md` updated.\n· step · 37888 tokens"
+        }
+      ]
+    }
+  }
+}

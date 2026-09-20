@@ -1,19 +1,18 @@
-# Home-navigation logo heartbeat
+# Trello / GitHub style card tags and badges
 
 ## What
 
-Whenever the app lands on the home board — the first render, and every return from the task detail, inbox, plan, or pipeline-flow view — the `⎇ Bridza` logo in the top-left sidebar header pulses like a heartbeat: a short, finite animation that plays and settles.
+Users can attach one or more tags (colored badges) to tickets (cards) on the Kanban board, similar to Trello labels or GitHub issue labels. Hovering over a card and pressing `L` opens a pop-up menu to select and toggle tags for that card. Assigned tags render as compact badges on the card.
 
 ## Why
 
-Coming back to home is the moment the eye has to re-anchor. A brief beat on the wordmark pulls focus to the product identity and the sidebar that anchors the whole UI, then gets out of the way. Tying it to the home view (rather than firing once ever) means the cue is there every time it is needed.
+Tickets need visual categorization (e.g. bug, feature, priority, frontend) at a glance on the board, just like in Trello or GitHub issues. Pressing `L` on hover provides a quick keyboard shortcut without requiring opening the card detail view.
 
 ## How
 
-- In `src/app/App.jsx`, derive `atHome` from the view state (`!planOpen && !inboxOpen && !flowOpen && !activeTask`) and keep a `logoPulse` counter that increments in an effect whenever `atHome` turns true. The hook sits above the early returns so hook order stays stable.
-- Pass the counter to `Sidebar` (`src/app/features/nav.jsx`) as `pulseKey`. `Sidebar` renders the existing `.brand` element with `key={pulseKey}` and the `pulse` modifier class — the key change remounts the node, which is what restarts the CSS animation on every return home.
-- Define the animation in `src/app/bridza.css` as a CSS keyframe on `transform: scale()` only (no layout-affecting properties): two quick beats then a rest, ~1.2s per cycle, 3 cycles, then the element settles at its normal size. No JS animation loop, no new dependency.
-- Wrap the keyframe in a `@media (prefers-reduced-motion: no-preference)` guard so users who ask for reduced motion see a static logo.
-- No `localStorage` marker: the trigger is view state, so nothing is persisted.
+- Store tags per task/card in metadata / task data structure (`tags: string[]`).
+- In `src/app/features/board.jsx`, when hovering over a card (`hover === t.id`) and pressing `L`, open a tag selector pop-up menu.
+- Display assigned tags as badges on the Kanban card (`.kcard`).
+- Provide preset labels (bug, feature, urgent, frontend, backend, docs) or tag selection toggle.
 
-Out of scope: the landing-page logo in `src/pages/App.tsx`, animation triggered on project open / task start / reruns, a user setting to replay or disable the pulse, sound, and any change to the logo artwork itself.
+Out of scope: complex tag management settings pages, server-side global tag taxonomy CRUD, drag-and-drop tag reordering, and emoji icon pickers for tags.
