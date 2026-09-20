@@ -18,5 +18,28 @@
   "routing": {},
   "status": "in-progress",
   "finalized": false,
-  "tracking": {}
+  "tracking": {
+    "spec": {
+      "status": "done",
+      "seconds": 92,
+      "runs": [
+        {
+          "tool": "claude",
+          "model": null,
+          "prompt": "Task: In the plan board there should be an arrow to show dependency…",
+          "startedAt": "2026-09-20T14:46:11.131Z",
+          "status": "done",
+          "finishedAt": "2026-09-20T14:47:43.526Z",
+          "exit": 0,
+          "files": [
+            "acceptance.md",
+            "spec.md"
+          ],
+          "sessionId": "cd875919-8611-4db2-b64a-1b285f045461",
+          "error": null,
+          "log": "$ claude -p \"Task: In the plan board there should be an arrow to show dependency…\" --output-format stream-json --verbose --dangerously-skip-permissions --permission-mode acceptEdits --append-system-prompt \"You are a senior engineer. Write spec.md + acceptance.md from the task intent only. The smallest spec that answers what, why, and how we'll know it works — n…\"\n· model: TOOL DEFAULT (no --model/-m flag — claude's own config decides)\n· claude ready · claude-opus-5 · 25 tools\nI'll look at the task metadata first to get the full intent.\n· Bash ls -la && cat .bridza/pipelines/engineering/00000097-in-the-plan-board-there-should-be-an…\n· Bash cat .bridza/pipelines/engineering/00000097-in-the-plan-board-there-should-be-an/context.m…\nStale spec from prior task. Need to explore the plan board code.\n· Bash ls src/app/features/ && echo \"=== FIND PLAN ===\" && grep -rl \"plan\" src/app --include=*.j…\n· Bash cat src/app/features/plan.jsx\n· Bash grep -n \"path\\|<svg\\|marker\\|stroke\\|polyline\\|line \\|edge\\|trace\\|gate\" src/app/features…\n· Bash sed -n '50,66p;355,435p;490,530p' src/app/features/plan.jsx\n· Bash grep -n \"plan-edge\\|\\.via\\|plan-gate\\|marker\" src/app/bridza.css | head -40 && echo \"=== …\n· Bash head -40 src/app/__tests__/plan.test.js && echo \"=== EXPORTS in plan.jsx ===\" && grep -n …\n· Bash head -45 src/app/__tests__/ux-views.test.jsx && echo \"=== E2E ===\" && head -30 e2e/ux-vie…\n· Bash grep -n \"plan\" e2e/*.js | head -20\nHave what I need. Writing the spec.\n· Bash cat > spec.md <<'EOF'\nSpec + acceptance written. Both root files replaced (contents were stale — leftover logo-pulse spec from task #96's worktree).\n\n**Found:** board already draws dep graph (`src/app/features/plan.jsx:53` `tracePath`, edges at `:417`/`:424`/`:430`, ms wires at `:376`), but traces are plain undirected lines. No `marker` anywhere in `bridza.css`.\n\n**Spec shape** — arrowhead at target end of every trace:\n- one `<marker id=\"plan-arrow\">` in existing `<defs>` (`plan.jsx:494`)\n- `fill=\"context-stroke\"` → single marker inherits each edge's colour (default/`hot`/`run`/`crit`/`ms`), no per-state dupes\n- `markerUnits=\"userSpaceOnUse\"` → arrows don't balloon on the 2.6px crit / 2.4px ms strokes\n- one CSS rule `.plan-edge path { marker-end: … }` → covers task edges + milestone wires\n- zero geometry change: `tracePath(src, dst)` already source→target, so `marker-end` *is* the dependent side by construction\n\n**Out of scope:** pipeline-timeline strip (chips already print `A → B`), routing/layout changes, edge hover, legend.\n\n**Verification:** 10 acceptance checks — direction under gate/no-gate/join, ms wires, colour + size parity, pan/zoom, drag so edge runs right-to-left (proves direction comes from edge not layout), no regression to vias/gates/crit panel, e2e assert in `app.spec.js` §6, plus `pnpm test|lint|build`.\n\nOne risk flagged: `context-stroke` is the whole reason this stays one marker instead of five. Chromium/Electron supports it; if build target ever includes something older, fallback = per-class markers.\n· done · 12 turns · 91s · $0.7549"
+        }
+      ]
+    }
+  }
 }
