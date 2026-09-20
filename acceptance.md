@@ -1,10 +1,24 @@
-# Acceptance — Home-navigation logo heartbeat
+# Acceptance — Usage-adaptive toolbars: rarely used actions fold into "More"
 
-- [ ] Opening the app renders the home board and animates the top-left `⎇ Bridza` logo with a heartbeat pulse (double beat, then rest) that plays a finite number of cycles and stops.
-- [ ] Opening a task, the inbox, the plan view, or the pipeline flow leaves the logo static — the animation does not loop while away from home.
-- [ ] Returning to home (task detail back, sidebar pipeline click, closing the flow/inbox/plan) replays the pulse every time, not just once.
-- [ ] Under `prefers-reduced-motion: reduce`, the logo does not animate.
-- [ ] The animation uses CSS `transform` only — the sidebar header, project switcher, and pipeline list do not shift or reflow while it plays, and the logo ends at its original size.
-- [ ] Nothing is written to `localStorage` for the pulse; clearing storage changes nothing about the behavior.
-- [ ] A test covers the state logic: first render at home pulses; away from home stays static; returning home remounts the node so the animation restarts.
-- [ ] `pnpm test`, `pnpm lint`, `pnpm build` pass.
+- [ ] A fresh profile (no recorded usage) shows every action in the task-detail action bar, with no **More** button, until the surface has 20 recorded uses.
+- [ ] After warm-up, a non-pinned action with under 5% of the surface's uses and no use in 30 days is not in the bar; it appears in the **More** menu with its normal label.
+- [ ] An action in **More** that is used until it reaches 10% of the surface's uses is back in the bar the next time the surface opens. An action sitting between 5% and 10% stays where it is — it does not flip back and forth.
+- [ ] A `pinned` action is never in **More**, regardless of how little it is used.
+- [ ] Never more than half a surface's actions are in **More**, and never fewer than 3 in the bar; when those floors bind, the least-used candidates are the ones demoted.
+- [ ] Every declared action is reachable from the surface at all times — bar or **More**. No action is dropped from both.
+- [ ] The **More** button is labelled (not a bare glyph), shows the overflow count, is reachable and operable by keyboard, and its menu closes on Escape and on outside click. It uses existing `bridza.css` tokens and no new dependency.
+- [ ] Invoking an action does not re-split the bar while the surface is open — visible controls hold their position for the life of the mount. The new split is applied on the next open.
+- [ ] Invoking an action from the **More** menu records the use identically to invoking it from the bar.
+- [ ] Usage counts persist across a reload under `usageStats` in local settings, scoped per surface. No network request carries usage data and no server route is added.
+- [ ] Settings shows **Adapt toolbars to my usage** (default on). Turning it off renders every action in the bar with no **More** button; counts keep accruing while off, and turning it back on restores the learned split without a warm-up.
+- [ ] **Reset learned usage** clears `usageStats` and returns every surface to the full bar.
+- [ ] Unit tests cover `src/app/lib/usage-adapt.js`:
+  - `recordUse` increments count and `lastUsedAt` and does not mutate its input
+  - warm-up (under `minSamples` → everything visible)
+  - demote on low share + stale, no demote when recently used, no demote when share is high
+  - promote at `promoteShare`, hysteresis in the 5–10% band
+  - `pinned` never demoted; half-of-surface cap and `minVisible` floor; least-used demoted first when floors bind
+  - deterministic output and declaration-order ties
+- [ ] A component test covers the task-detail bar: overflow renders in **More**, selecting from **More** fires the same handler, and the split is stable across an in-place invocation.
+- [ ] `board.jsx` and `nav.jsx` markup is unchanged.
+- [ ] `pnpm test`, `pnpm lint`, and `pnpm build` pass cleanly.

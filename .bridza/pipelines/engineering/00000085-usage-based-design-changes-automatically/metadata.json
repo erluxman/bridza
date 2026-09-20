@@ -17,5 +17,30 @@
   "routing": {},
   "status": "in-progress",
   "finalized": false,
-  "tracking": {}
+  "tracking": {
+    "design-spec": {
+      "status": "done",
+      "seconds": 83,
+      "runs": [
+        {
+          "tool": "claude",
+          "model": null,
+          "prompt": "Task: Usage based design changes automatically.",
+          "startedAt": "2026-09-20T10:05:30.888Z",
+          "status": "done",
+          "finishedAt": "2026-09-20T10:06:54.151Z",
+          "exit": 0,
+          "files": [
+            ".bridza/pipelines/engineering/00000085-usage-based-design-changes-automatically/design-spec/outputs/acceptance.md",
+            ".bridza/pipelines/engineering/00000085-usage-based-design-changes-automatically/design-spec/outputs/spec.md",
+            "acceptance.md",
+            "spec.md"
+          ],
+          "sessionId": null,
+          "error": null,
+          "log": "$ claude -p \"Task: Usage based design changes automatically.\" --permission-mode acceptEdits --append-system-prompt \"You are a senior engineer. Write spec.md + acceptance.md from the task intent only. The smallest spec that answers what, why, and how we'll know it works.\"\n· model: TOOL DEFAULT (no --model/-m flag — claude's own config decides)\nDone. `spec.md` + `acceptance.md` at root, copied to `design-spec/outputs/`.\n\n**Core design:**\n- Learned split, not hardcoded. Per-user click counts per surface → `visible` / `overflow`.\n- Rare action folds into labelled **More** button *in same bar* → nothing hidden, always one click away.\n- Hysteresis: demote <5% share + 30d stale, promote at 10% → no flapping.\n- Floors: `pinned` never demoted, max half in overflow, min 3 visible.\n- Split frozen for the mount → controls never move under pointer.\n- Local-only stats (`settings.js` `usageStats`), no telemetry, no server route.\n- Settings toggle (default on) + reset.\n\n**Scope:** one surface first (task-detail action bar), pure module `src/app/lib/usage-adapt.js` unit-tested; `board.jsx`/`nav.jsx` untouched.\n\nNote: overwrote root `spec.md`/`acceptance.md` — they held the merged logo-heartbeat task's spec. Matches per-task convention in git history."
+        }
+      ]
+    }
+  }
 }
