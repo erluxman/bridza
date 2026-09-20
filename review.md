@@ -1,28 +1,26 @@
-# Review — Commands sent to claude are not responding
+# Review — Dependency-direction arrows on the plan board
 
-Branch `bridza/engineering/commands-sent-to-claude-are-not` → lands on `main`.
+## Acceptance Check (`acceptance.md`)
 
-**Verdict: approved.** The fix addresses the root cause in `repro.md`, regression checks and test suite pass successfully, and the merge into `main` will be clean.
+- [x] **Single dependency / no gate**: Trace from prerequisite card ends in an arrowhead touching the left edge of dependent card pointing at waiting card. (Verified via `tracePath` source-to-target geometry).
+- [x] **AND/OR gates & join gates**: Each prerequisite traces into gate box; gate output traces into unblocked card. Series join gates handled correctly.
+- [x] **Milestone requirements**: Milestone-to-milestone dashed `.plan-edge.ms` traces carry the same arrowhead.
+- [x] **Arrowhead colour match**: Uses `context-stroke` which inherits edge stroke color (default grey, green `#1f9d6b99` on `hot`, accent on `run`, warn-yellow on `crit`).
+- [x] **Size parity**: `markerUnits="userSpaceOnUse"` ensures 2.6px critical-path and 2.4px milestone strokes do not render oversized arrowheads compared to 1.6px normal edges.
+- [x] **Pan & zoom**: Marker defined inside the scaled/translated SVG `<g>` along with paths, panning and zooming with the board.
+- [x] **Direction independent of layout**: Direction comes from edge definition (`tracePath(src, dst)`), remaining correct even if cards are dragged vertically or right-to-left.
+- [x] **Existing behaviour untouched**: Vias, gate boxes, milestone boxes, node drag/resize, and critical-path panel function unchanged.
+- [x] **E2E tests**: `e2e/app.spec.js` §6 asserts `#plan-arrow` definition and `marker-end` on dependency traces.
+- [x] **Tests, lint, build**: `pnpm test`, `pnpm lint`, `pnpm build` all pass successfully (239 unit/component tests passed).
 
-## 1. Root Cause & Fix Verification
+## Over-Engineering Audit
 
-- **Problem (`repro.md`)**: When running task stages using the `claude` (Claude Code) CLI tool, the subprocess hangs indefinitely because it lacks a non-interactive bypass flag (`--dangerously-skip-permissions`), blocking on interactive permission/confirmation prompts via stdin.
-- **Fix (`core/domain.js`)**: Added `--dangerously-skip-permissions` to the argument generator for `claude` in `CLI_TOOLS`.
-- **Verification**: Inspecting `core/domain.js:940` confirms `--dangerously-skip-permissions` is included in the argument array for `claude`.
+- **Unused flexibility**: None. The implementation uses standard SVG markers (`<marker>`) and CSS (`marker-end`) without speculative configuration options or unused toggles.
+- **Reinvented stdlib / platform features**: None. Leveraging native SVG `markerUnits="userSpaceOnUse"` and `fill="context-stroke"` rather than writing custom JS geometry calculations or duplicating DOM nodes per state.
+- **Abstractions with one caller**: None. No new wrapper abstractions were introduced.
 
-## 2. Regression Check in Sibling Callers
+## Merge Readiness into `main`
 
-- `CLI_TOOLS` entries for other tools (`opencode`, `codex`, `gemini`) already use non-interactive flags (`--dangerously-skip-permissions`, `--dangerously-bypass-approvals-and-sandbox`, `-y`).
-- Sibling callers in `server/bridza-run.js` and bridge endpoints spawn processes using `tool.args(...)`, which correctly passes the new flag without breaking existing session reuse flags (`--session-id`, `--resume`).
-- Full test suite (`npm test`) ran successfully with **233/233 tests passing**.
-
-## 3. Regression Test Confirmation
-
-- Added/updated test in `src/app/__tests__/bridza-model.test.js` validating that `claude.args({ prompt: "p" })` contains `--dangerously-skip-permissions`.
-- Removing `--dangerously-skip-permissions` from `core/domain.js` causes this assertion to fail immediately, confirming the test correctly guards against regressions.
-
-## 4. Merge Readiness (into `main`)
-
-- **Branch Diff**: `git diff main...HEAD` shows clean, minimal changes limited to `core/domain.js`, `src/app/__tests__/bridza-model.test.js`, and pipeline metadata/logs.
-- **Merge Tree**: `git merge-tree main HEAD` reports a clean merge with **0 conflicts**.
-- **Verdict**: The branch is fully merge-ready into `main`.
+- **Diff review (`git diff main...HEAD`)**: Clean, focused changes in `src/app/features/plan.jsx`, `src/app/bridza.css`, `e2e/app.spec.js`, plus pipeline tracking metadata and docs (`spec.md`, `acceptance.md`).
+- **Merge test (`git merge-tree`)**: Clean merge with **zero conflicts**.
+- **Conclusion**: The merge into `main` will be **clean** and ready immediately.

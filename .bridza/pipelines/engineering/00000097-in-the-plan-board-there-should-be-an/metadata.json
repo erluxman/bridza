@@ -63,6 +63,27 @@
           "log": "$ opencode run --format json --dangerously-skip-permissions \"System instructions:\\nYou are an implementer. Implement strictly to the spec; the shortest working diff wins. Reuse what the codebase already has, prefer the …\"\n· model: TOOL DEFAULT (no --model/-m flag — opencode's own config decides)\n· step · 14453 tokens\n· step · 19592 tokens\n· step · 20682 tokens\n· step · 21584 tokens\n· step · 22708 tokens\n· step · 22875 tokens\n· step · 25619 tokens\n· step · 26520 tokens\n· step · 30338 tokens\n· step · 31740 tokens\n· step · 32347 tokens\n· step · 32825 tokens\n· step · 33780 tokens\n· step · 34177 tokens\n· step · 44658 tokens\n· step · 46099 tokens\n· step · 46727 tokens\n· step · 48828 tokens\n· step · 49792 tokens\n· step · 52122 tokens\n· step · 51301 tokens\n· step · 51317 tokens\n· step · 52298 tokens\n· step · 52374 tokens\n· step · 52740 tokens\n· step · 53242 tokens\n· step · 53512 tokens\nAdded dependency-direction arrowheads to plan board edges and milestone wires, using a shared `<marker>` with `context-stroke` and `userSpaceOnUse`.\n· step · 56109 tokens"
         }
       ]
+    },
+    "review": {
+      "status": "done",
+      "seconds": 152,
+      "runs": [
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: In the plan board there should be an arrow to show dependency…\n\nIn the plan board there should be an arrow to show the direction about which card or items are dependent on which card.\n\nMerge readiness — this task's change will be merged into the branch \"main\" (on finalize Bridza merges this task's branch into it). Make the change READY TO BE MERGED into \"main\": review the task's branch against that branch (`git diff main...HEAD`, `git merge-tree`), resolve or flag conflicts with it, make sure outputs and docs name \"main\" (not \"main\") where a landing branch matters, and state plainly in your review output whether the merge into \"main\" will be clean. A delivered task must be merge-ready into \"main\", not just done.",
+          "startedAt": "2026-09-20T14:53:48.420Z",
+          "status": "done",
+          "finishedAt": "2026-09-20T14:56:20.691Z",
+          "exit": 0,
+          "files": [
+            "review.md"
+          ],
+          "sessionId": "ses_f40b0dfbcffefI9B2LUmLgPumG",
+          "error": null,
+          "log": "$ opencode run --format json --dangerously-skip-permissions \"System instructions:\\nYou are a reviewer. Check the implementation against acceptance.md. Also flag over-engineering: unused flexibility, reinvented stdlib, a…\"\n· model: TOOL DEFAULT (no --model/-m flag — opencode's own config decides)\n· step · 14419 tokens\n· step · 15913 tokens\n· step · 15954 tokens\n· step · 16659 tokens\n· step · 23533 tokens\n· step · 24385 tokens\n· step · 32305 tokens\nReview completed and written to `review.md`. The merge into `main` is clean with zero conflicts.\n· step · 32619 tokens"
+        }
+      ]
     }
   }
 }
