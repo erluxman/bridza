@@ -48,5 +48,6 @@
   },
   "flow": "dissection",
   "template": "",
-  "branch": "bridza/engineering/define-merge-strategy"
+  "branch": "bridza/engineering/define-merge-strategy",
+  "target": "better_merge_mechanism"
 }
