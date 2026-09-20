@@ -1,0 +1,35 @@
+# ⏳ The time complexity for idea to a ticket is high.
+
+`bridza/engineering/the-time-complexity-for-idea-to-a`  ·  pipeline `engineering`
+
+`█████░░░░░░░░░░░`  **1/3** stages  ·  1m 24s tracked  ·  in-progress
+
+## At a glance
+
+| # | Stage | Status | Time | Output | Runs |
+|--:|-------|--------|------|--------|-----:|
+| 1 | repro | ✅ done | 1m 24s | 1 file | 1 |
+| 2 | fix | ⏳ idle | — | — | — |
+| 3 | fix-review | ⏳ idle | — | — | — |
+
+## The story
+
+### 1. repro — ✅ done · 1m 24s
+
+**Asked** — Task: The time complexity for idea to a ticket is high.
+
+**Output** — `.bridza/pipelines/engineering/00000087-the-time-complexity-for-idea-to-a/context.md`
+
+<sub>opencode · session `ses_f41d04d5affe9It6ZUoURJ4TN9` · exit 0</sub>
+
+### 2. fix — ⏳ idle
+
+_not run yet_
+
+### 3. fix-review — ⏳ idle
+
+_not run yet_
+
+---
+
+<sub>✅ done · 🔄 running · ⏳ pending · ❌ failed — auto-generated from `metadata.json`, the same data Bridza shows.</sub>
