@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "id": "plan-drag-into-milestone",
+  "pipeline": "engineering",
+  "title": "Plan board: drop a card onto a milestone box to assign it",
+  "type": "subtask",
+  "status": "in-progress",
+  "finalized": false,
+  "stages": [
+    "spec",
+    "build",
+    "review"
+  ],
+  "tracking": {}
+}

@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "id": "plan-collapse-milestones",
+  "pipeline": "engineering",
+  "title": "Plan board: collapse a milestone box into a single module chip",
+  "type": "subtask",
+  "status": "in-progress",
+  "finalized": false,
+  "stages": [
+    "spec",
+    "build",
+    "review"
+  ],
+  "tracking": {}
+}

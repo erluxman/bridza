@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "id": "plan-bulk-assign-selection",
+  "pipeline": "engineering",
+  "title": "Plan board: assign a whole selection to a milestone at once",
+  "type": "subtask",
+  "status": "in-progress",
+  "finalized": false,
+  "stages": [
+    "spec",
+    "build",
+    "review"
+  ],
+  "tracking": {}
+}

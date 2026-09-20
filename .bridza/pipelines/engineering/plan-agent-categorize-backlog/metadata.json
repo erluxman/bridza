@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "id": "plan-agent-categorize-backlog",
+  "pipeline": "engineering",
+  "title": "Plan board: let the configured agent propose milestones for the backlog",
+  "type": "subtask",
+  "status": "in-progress",
+  "finalized": false,
+  "stages": [
+    "spec",
+    "build",
+    "review"
+  ],
+  "tracking": {}
+}

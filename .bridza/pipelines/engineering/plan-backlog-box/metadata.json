@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "id": "plan-backlog-box",
+  "pipeline": "engineering",
+  "title": "Plan board: unassigned tasks live in a labelled Backlog box",
+  "type": "subtask",
+  "status": "in-progress",
+  "finalized": false,
+  "stages": [
+    "spec",
+    "build",
+    "review"
+  ],
+  "tracking": {}
+}

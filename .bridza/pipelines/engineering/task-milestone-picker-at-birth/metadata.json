@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "id": "task-milestone-picker-at-birth",
+  "pipeline": "engineering",
+  "title": "Pick a milestone when promoting from inbox and on the task page",
+  "type": "subtask",
+  "status": "in-progress",
+  "finalized": false,
+  "stages": [
+    "spec",
+    "build",
+    "review"
+  ],
+  "tracking": {}
+}

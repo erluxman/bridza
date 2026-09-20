@@ -56,6 +56,12 @@
         "engineering/logo-animation-component"
       ],
       "any": []
+    },
+    "engineering/plan-agent-categorize-backlog": {
+      "all": [
+        "engineering/plan-backlog-box"
+      ],
+      "any": []
     }
   },
   "milestones": [
@@ -69,7 +75,17 @@
         "engineering/conflict-open-in-vscode",
         "engineering/task-target-branch-selector",
         "engineering/define-merge-strategy",
-        "engineering/implement-merge-strategy"
+        "engineering/implement-merge-strategy",
+        "engineering/when-merging-to-main-does-not-happen",
+        "engineering/better-merging-strategy-to-reference",
+        "engineering/ai-assisted-conflict-merge",
+        "engineering/merge-button-gating",
+        "engineering/verify-merge-strategy",
+        "engineering/do-not-allow-merge-domain-until-the",
+        "engineering/more-conflicts-user-experience-should",
+        "engineering/always-fork-from-the-reference-branch",
+        "engineering/you-just-should-be-able-to-change-the",
+        "engineering/should-give-me-output-or-run-the"
       ],
       "needs": []
     },
@@ -80,7 +96,8 @@
       "tasks": [
         "engineering/commands-sent-to-claude-are-not",
         "engineering/only-claude-can-auto-advance-opencode",
-        "engineering/purchase-the-selected-model-and-display"
+        "engineering/purchase-the-selected-model-and-display",
+        "engineering/persist-agent-pickup-choice"
       ],
       "needs": []
     },
@@ -92,7 +109,10 @@
         "engineering/auto-advance-chain-registry",
         "engineering/auto-advance-state-truth-toggle",
         "engineering/auto-advance-progress-badges",
-        "engineering/auto-advance-stop-and-resume"
+        "engineering/auto-advance-stop-and-resume",
+        "engineering/every-stage-floor-should-be-in-auto",
+        "engineering/when-opening-a-task-or-card-it-should",
+        "engineering/auto-advance-seems-to-only-works-at-the"
       ],
       "needs": [
         "ms-agent-reliability"
@@ -105,7 +125,8 @@
       "tasks": [
         "engineering/create-pr-browser-compose-link",
         "engineering/create-pr-via-gh-cli",
-        "engineering/creating-pr-failed-it-should-take-the"
+        "engineering/creating-pr-failed-it-should-take-the",
+        "engineering/create-pr-button-in-task-detail"
       ],
       "needs": [
         "ms-git-merge"
@@ -120,7 +141,9 @@
         "engineering/task-creation-write-path",
         "engineering/naming-contract-tests",
         "engineering/ui-ref-display",
-        "engineering/migration-existing-tasks"
+        "engineering/migration-existing-tasks",
+        "engineering/number-prefix-contract",
+        "engineering/every-task-when-they-are-converted-into"
       ],
       "needs": [
         "ms-git-merge"
@@ -144,7 +167,12 @@
       "tasks": [
         "engineering/logo-first-launch-detection",
         "engineering/logo-animation-component",
-        "engineering/logo-welcome-screen-integration"
+        "engineering/logo-welcome-screen-integration",
+        "engineering/welcome-dialog-on-open",
+        "engineering/per-day-dismissal",
+        "engineering/time-aware-greeting",
+        "engineering/animate-the-logo-when-app-starts-for",
+        "engineering/when-the-inbox-is-0-show-a-confetti"
       ],
       "needs": []
     },
@@ -176,6 +204,71 @@
       "due": "",
       "tasks": [
         "marketing-growth/a-tiktok-video-about-what-bridza-harness"
+      ],
+      "needs": []
+    },
+    {
+      "id": "ms-plan-board-milestones",
+      "title": "Plan board: milestones first",
+      "due": "",
+      "tasks": [
+        "engineering/categorize-the-tasks-in-milestones",
+        "engineering/organize-the-plan-board-and-categorize",
+        "engineering/organize-the-plan-board-into-milestones",
+        "engineering/plan-backlog-box",
+        "engineering/plan-drag-into-milestone",
+        "engineering/plan-bulk-assign-selection",
+        "engineering/plan-collapse-milestones",
+        "engineering/task-milestone-picker-at-birth",
+        "engineering/plan-agent-categorize-backlog",
+        "engineering/on-the-plan-board-archived-cards-should",
+        "engineering/in-the-plan-board-there-should-be-an",
+        "engineering/long-press-and-drag-to-create-a",
+        "engineering/ok-when-i-press-command-and-mouse-will"
+      ],
+      "needs": []
+    },
+    {
+      "id": "ms-git-history-hygiene",
+      "title": "Git history hygiene",
+      "due": "",
+      "tasks": [
+        "engineering/there-should-be-a-separate-step-called",
+        "engineering/reduce-the-amount-of-commits-for-the",
+        "engineering/make-the-git-history-and-files-less",
+        "engineering/card-archiving-is-not-working-when"
+      ],
+      "needs": [
+        "ms-git-merge"
+      ]
+    },
+    {
+      "id": "ms-task-session-persistence",
+      "title": "Task sessions survive refresh",
+      "due": "",
+      "tasks": [
+        "engineering/when-app-is-refreshed-or-page-is",
+        "engineering/terminal-state-restoration-in-task",
+        "engineering/investigate-state-interference-between",
+        "engineering/have-a-different-tax-url-so-that-i-can"
+      ],
+      "needs": [
+        "ms-agent-reliability"
+      ]
+    },
+    {
+      "id": "ms-kanban-sidebar-tags",
+      "title": "Kanban, sidebar & tags",
+      "due": "",
+      "tasks": [
+        "engineering/highlight-selected-task-or-work-item-if",
+        "engineering/highlight-running-task-in-sidebar",
+        "engineering/a-shortcut-to-search-among-the-tasks-or",
+        "engineering/i-should-be-able-to-rearrange-the",
+        "engineering/remove-automatic-focus-on-search-field",
+        "engineering/archived-should-not-be-just-another",
+        "engineering/i-should-be-able-to-change-the-color-of",
+        "engineering/separate-tags-filled-for-each-org-item"
       ],
       "needs": []
     }
@@ -388,7 +481,14 @@
     "engineering/usage-based-design-changes-automatically": 10,
     "engineering/the-time-complexity-for-idea-to-a": 6,
     "engineering/system-design-diagrams-to-understand": 10,
-    "marketing-growth/a-tiktok-video-about-what-bridza-harness": 6
+    "marketing-growth/a-tiktok-video-about-what-bridza-harness": 6,
+    "engineering/categorize-the-tasks-in-milestones": 1,
+    "engineering/plan-backlog-box": 3,
+    "engineering/plan-drag-into-milestone": 5,
+    "engineering/plan-bulk-assign-selection": 3,
+    "engineering/plan-collapse-milestones": 6,
+    "engineering/task-milestone-picker-at-birth": 4,
+    "engineering/plan-agent-categorize-backlog": 8
   },
   "archive": {
     "x": 1240,
