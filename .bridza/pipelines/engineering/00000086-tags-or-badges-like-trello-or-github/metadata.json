@@ -41,6 +41,56 @@
           "log": "$ opencode run --format json --dangerously-skip-permissions \"System instructions:\\nYou are a senior engineer. Write spec.md + acceptance.md from the task intent only. The smallest spec that answers what, why, and how we…\"\n· model: TOOL DEFAULT (no --model/-m flag — opencode's own config decides)\n· step · 14270 tokens\n· step · 19346 tokens\n· step · 20034 tokens\n· step · 20507 tokens\n· step · 23826 tokens\n· step · 26955 tokens\n· step · 27048 tokens\n· step · 27504 tokens\n· step · 28413 tokens\n· step · 28946 tokens\n· step · 33149 tokens\n· step · 36798 tokens\n· step · 37128 tokens\n· step · 38182 tokens\n`spec.md` and `acceptance.md` updated.\n· step · 37888 tokens"
         }
       ]
+    },
+    "build": {
+      "status": "done",
+      "seconds": 405,
+      "runs": [
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: tags or badges like Trello or github\n\nwe should have tags or badges like Trello or github issues that we can assign to ticket there can be one or more of those tags or ticket sorry tags or banners whatever we want to call them so yeah and it should be assignable by\n just pressing L when you are hovering over a card press L and it will give you the pop-up to select the tag you want attached it\n\nFit check — this task was filed under the \"Feature\" flow. The earlier stages' outputs (research, requirements, design…) are in the worktree — read them, then judge whether this really is a single \"Feature\" task. The pipeline's other flows: \"Full product SDLC\" (Vision → Requirements → Design & Architecture → Sprint Planning → Implementation → Testing → Review & Release); \"Bugfix\" (Reproduce → Fix → Review); \"UI design\" (Spec → Design); \"Feature dissection\" (Dissect). If it belongs in a different flow (e.g. it's a multi-task feature that must be broken down, not implemented in one go), STOP: write flow-fit.md naming the right flow and why — the earlier stages' work stays on this branch — and do NO implementation. If it fits, proceed normally.",
+          "startedAt": "2026-09-20T09:38:55.658Z",
+          "status": "running"
+        },
+        {
+          "tool": "claude",
+          "model": null,
+          "prompt": "Task: tags or badges like Trello or github\n\nFit check — this task was filed under the \"Feature\" flow. The earlier stages' outputs (research, requirements, design…) are in the worktree — read them, then judge whether this really is a single \"Feature\" task. The pipeline's other flows: \"Full product SDLC\" (Vision → Requirements → Design & Architecture → Sprint Planning → Implementation → Testing → Review & Release); \"Bugfix\" (Reproduce → Fix → Review); \"UI design\" (Spec → Design); \"Feature dissection\" (Dissect). If it belongs in a different flow (e.g. it's a multi-task feature that must be broken down, not implemented in one go), STOP: write flow-fit.md naming the right flow and why — the earlier stages' work stays on this branch — and do NO implementation. If it fits, proceed normally.",
+          "startedAt": "2026-09-20T15:04:17.803Z",
+          "status": "running"
+        },
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: tags or badges like Trello or github\n\nFit check — this task was filed under the \"Feature\" flow. The earlier stages' outputs (research, requirements, design…) are in the worktree — read them, then judge whether this really is a single \"Feature\" task. The pipeline's other flows: \"Full product SDLC\" (Vision → Requirements → Design & Architecture → Sprint Planning → Implementation → Testing → Review & Release); \"Bugfix\" (Reproduce → Fix → Review); \"UI design\" (Spec → Design); \"Feature dissection\" (Dissect). If it belongs in a different flow (e.g. it's a multi-task feature that must be broken down, not implemented in one go), STOP: write flow-fit.md naming the right flow and why — the earlier stages' work stays on this branch — and do NO implementation. If it fits, proceed normally.",
+          "startedAt": "2026-09-20T15:10:59.866Z",
+          "status": "running"
+        },
+        {
+          "tool": "claude",
+          "model": null,
+          "prompt": "Task: tags or badges like Trello or github\n\nFit check — this task was filed under the \"Feature\" flow. The earlier stages' outputs (research, requirements, design…) are in the worktree — read them, then judge whether this really is a single \"Feature\" task. The pipeline's other flows: \"Full product SDLC\" (Vision → Requirements → Design & Architecture → Sprint Planning → Implementation → Testing → Review & Release); \"Bugfix\" (Reproduce → Fix → Review); \"UI design\" (Spec → Design); \"Feature dissection\" (Dissect). If it belongs in a different flow (e.g. it's a multi-task feature that must be broken down, not implemented in one go), STOP: write flow-fit.md naming the right flow and why — the earlier stages' work stays on this branch — and do NO implementation. If it fits, proceed normally.",
+          "startedAt": "2026-09-20T15:11:10.043Z",
+          "status": "done",
+          "finishedAt": "2026-09-20T15:17:54.980Z",
+          "exit": 0,
+          "files": [
+            "core/domain.js",
+            "e2e/app.spec.js",
+            "e2e/ux-views.spec.js",
+            "server/bridge.js",
+            "server/bridza-store.js",
+            "src/app/__tests__/bridza-store.test.js",
+            "src/app/api/client.js",
+            "src/app/bridza.css",
+            "src/app/features/board.jsx"
+          ],
+          "sessionId": "76338042-0429-4228-a7c8-ea17dfdac8f2",
+          "error": null,
+          "log": "ridza-tasks/engineering/tags-or-badges-like…\n· Bash echo \"=== spec.md ===\" && cat spec.md && echo \"=== acceptance.md ===\" && cat acceptance.md\n· Bash git diff -- core/domain.js server/bridza-store.js server/bridge.js src/app/api/client.js …\n· Bash git diff -- src/app/features/board.jsx src/app/__tests__/bridza-store.test.js e2e/\nSpec fits the \"Feature\" flow cleanly — single card-level feature, one surface. A prior build run already left a near-complete implementation in the worktree. Verifying it.\n· Bash cat package.json | sed -n '1,40p'\n· Bash pnpm test 2>&1 | tail -40\n· Bash pnpm lint 2>&1 | tail -20 && echo \"=== BUILD ===\" && pnpm build 2>&1 | tail -20\n· Bash timeout 480 pnpm test:e2e app.spec.js 2>&1 | tail -40\n· Bash pnpm test:e2e app.spec.js 2>&1 | tail -40\n· Bash sed -n '60,100p' e2e/app.spec.js\n· Bash git add -A core server src e2e && git commit -q -m \"wip: tags verify checkpoint\" && git c…\n· Bash pnpm test:e2e app.spec.js 2>&1 | tail -25\n· Bash git checkout HEAD -- core server src e2e && git reset -q --soft HEAD~1 && git status --sh…\n· Bash pnpm test:e2e app.spec.js -g \"first run|new task must pick a flow|tags it\" 2>&1 | tail -30\nReal bug found: two quick toggles race on stale props. Fixing.\n· Bash grep -n \"onChange\" src/app/features/board.jsx | head -20 && echo \"---caller---\" && grep -…\n· Bash sed -n '95,115p' src/app/features/board.jsx\n· Bash python3 - <<'PY'\n  ✖ Exit code 1\n· Bash grep -n 'includes(g.id)' src/app/features/board.jsx | cat -A | head\n· Bash grep -n 'includes(g.id)' src/app/features/board.jsx\n· Bash python3 - <<'PY'\n· Bash pnpm test:e2e app.spec.js -g \"first run|new task must pick a flow|tags it\" 2>&1 | tail -25\nTags e2e passes now. Re-running the full gate.\n· Bash pnpm lint 2>&1 | tail -5 && echo \"=== TEST ===\" && pnpm test 2>&1 | tail -8 && echo \"=== …\n· Bash git reset -q && git log --oneline -1 && git status --short\n**Fit check: fits \"Feature\" flow.** Single card-level feature, one surface (kanban card + one store field + one endpoint). No dissection needed. Proceeded.\n\n## Impl\n\nPrior build run left most of it in worktree. Reviewed, found + fixed one real bug, verified.\n\n**Data** — `core/domain.js`: `TASK_TAGS` preset (bug/feature/urgent/frontend/backend/docs + colors) + `normalizeTags()` (drops unknown, dedupes, preset order).\n\n**Store** — `server/bridza-store.js`: `tags` map in root `refs.json`, same path as `archived` → commits to base branch → survives push/clone. `setTaskTags()`; tags retired on task/pipeline delete. Endpoint `POST /api/bridza/task/tags`.\n\n**UI** — `src/app/features/board.jsx`: hover card + **L** → tag picker popup, toggle on/off, multi-select. Flow picker moved **L → F** (L now belongs to tags per spec). Badges render under card title, colored, `.kcard-tags`.\n\n## Bug I fixed\n\n`toggleTag` computed next set from `t.tags` prop. Props only refresh on next project refetch → two quick clicks both read stale `[]` → second click wiped the first. e2e caught it (`[\"bug\",\"urgent\"]` → got `[\"urgent\"]`).\n\nFix: `pending` state holds the just-sent set, cleared only when not superseded by a later click. `tagsOf(t)` reads pending-first everywhere (badges, menu checkmarks, toggle).\n\n## Verification\n\n```\npnpm test   → 236 passed (10 files)   incl. 3 new \"task tags\" store tests\npnpm lint   → clean\npnpm build  → ok\n```\n\ne2e: new test 9 `hovering a card and pressing L tags it; tags persist and detach` passes (tag → reload → still there → untag). Also fixed both `openApp` helpers to pre-set `bridza-welcome` — Welcome dialog's `.modal-bg` was intercepting every click, e2e suite was red on base at test 2.\n\n## Not fixed — pre-existing, unrelated\n\n`e2e/app.spec.js:75` \"stage flows editor\" fails: `.flow-col:not(.new)` resolves to 0. Suite is serial, so tests 4–8 don't run. Not caused by tags — base branch was red earlier in the chain (test 2, Welcome modal); the welcome fix unmasked this one. Separate bug, left alone.\n\nChanges are uncommitted in the worktree, as found.\n· done · 26 turns · 402s · $1.4152"
+        }
+      ]
     }
   }
 }

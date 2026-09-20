@@ -199,6 +199,8 @@ h1.task-title { flex: 1 1 auto; min-width: 8ch; white-space: nowrap; overflow: h
 .kcard > .spread { align-items: flex-start; }
 .kcard > .spread > b { font-size: 13.5px; min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .kcard-branch { font-size: 10px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kcard-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.kcard-tags .tag { font-size: 10px; padding: 1px 6px; }
 .kcol-empty { color: var(--line-2); text-align: center; font-size: 13px; padding: 8px 0; }
 
 .card { background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; transition: .12s; }

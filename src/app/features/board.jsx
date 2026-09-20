@@ -6,6 +6,7 @@ import * as api from "../api/client.js";
 import { Hamburger } from "../ui.jsx";
 import { TermDrawer } from "./term.jsx";
 import { applyKanbanOrder, moveColumn } from "./kanban-order.js";
+import { TASK_TAGS } from "../../../core/domain.js";
 
 const DONE_COL = "__done__";
 const ARCHIVED_COL = "__archived__";
@@ -65,11 +66,14 @@ export function Board({ dir, pipeline, runningTasks, onOpen, onNewTask, onFlow, 
     (t.branch && t.branch.toLowerCase().includes(filtered.branch));
   const filteredByCol = {};
   Object.entries(byCol).forEach(([c, ts]) => { filteredByCol[c] = ts.filter(matches); });
-  // hover a card + press "L" → a dropdown of this pipeline's stage flows, so you
-  // can retarget a task without opening it. Only meaningful with several flows.
+  // hover a card + press "L" → a tag picker (Trello/GitHub labels); "F" → a
+  // dropdown of this pipeline's stage flows, so you can retarget a task without
+  // opening it. The flow picker is only meaningful with several flows.
   const flows = pipeline.flows || [];
   const [hover, setHover] = useState(null);
   const [flowMenu, setFlowMenu] = useState(null);
+  const [tagMenu, setTagMenu] = useState(null);
+  const [pending, setPending] = useState({});
   useEffect(() => {
     const onKey = (e) => {
       if ((e.key === "/" || (e.key === "k" && (e.metaKey || e.ctrlKey))) && !/^(input|textarea|select)$/i.test(e.target.tagName || "")) {
@@ -85,14 +89,31 @@ export function Board({ dir, pipeline, runningTasks, onOpen, onNewTask, onFlow, 
     return () => window.removeEventListener("keydown", onKey);
   }, [searchOpen]);
   useEffect(() => {
-    if (!hover || flows.length < 2) return;
+    if (!hover) return;
     const onKey = (e) => {
-      if ((e.key === "l" || e.key === "L") && !/^(input|textarea|select)$/i.test(e.target.tagName || "")) { e.preventDefault(); setFlowMenu(hover); }
-      else if (e.key === "Escape") setFlowMenu(null);
+      if (/^(input|textarea|select)$/i.test(e.target.tagName || "")) return;
+      const k = e.key.toLowerCase();
+      if (k === "l") { e.preventDefault(); setFlowMenu(null); setTagMenu(hover); }
+      else if (k === "f" && flows.length > 1) { e.preventDefault(); setTagMenu(null); setFlowMenu(hover); }
+      else if (e.key === "Escape") { setFlowMenu(null); setTagMenu(null); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [hover, flows.length]);
+  // The card props only catch up on the next project refetch, so a second click
+  // would toggle against a stale set and undo the first. `pending` holds the set
+  // we just sent until the refetch agrees with it.
+  const tagsOf = (t) => pending[t.id] || t.tags || [];
+  const toggleTag = async (t, id) => {
+    const cur = tagsOf(t);
+    const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
+    setPending((p) => ({ ...p, [t.id]: next }));
+    const r = await api.setTaskTags(dir, { pipeline: pipeline.id, task: t.id, tags: next });
+    if (r.ok) onChange && onChange();
+    else flash && flash(r.error);
+    // a later click already superseded us — leave its set in place
+    setPending((p) => { if (p[t.id] !== next) return p; const q = { ...p }; delete q[t.id]; return q; });
+  };
 const changeFlow = async (t, nf) => {
     setFlowMenu(null);
     if (!nf || nf === t.flow) return;
@@ -147,10 +168,27 @@ const changeFlow = async (t, nf) => {
                      onMouseEnter={() => setHover(t.id)} onMouseLeave={() => { setHover((h) => (h === t.id ? null : h)); }}>
                      <div className="spread"><b title={t.title}>{t.ref ? <span className="tref">#{t.ref}</span> : null}{t.title}</b><div style={{ display: "flex", gap: "6px", alignItems: "center" }}>{runningTasks && runningTasks.has(pipeline.id + "/" + t.id) ? <span className="tag running"><span className="livedot" /> running</span> : t.finalized && !t.archived && <span className="tag done">✓</span>}<button className="btn sm ghost" onClick={(e) => toggleArchive(e, t)} title={t.archived ? "Restore from archive" : "Archive task"}>🗄</button></div></div>
                      <div className="muted mono kcard-branch">{t.branch}</div>
+                     {tagsOf(t).length > 0 && (
+                       <div className="kcard-tags">
+                         {TASK_TAGS.filter((g) => tagsOf(t).includes(g.id)).map((g) => (
+                           <span className="tag" key={g.id} style={{ color: g.color, borderColor: g.color + "55" }}>{g.label}</span>
+                         ))}
+                       </div>
+                     )}
                      <div className="bar"><i style={{ width: t.progress + "%" }} /></div>
                      <div className="muted" style={{ fontSize: 11, marginTop: 5 }}>{t.progress}% · {t.stages.length} stages</div>
-                     {flows.length > 1 && hover === t.id && flowMenu !== t.id && !t.finalized && (
-                       <div className="muted" style={{ fontSize: 10, marginTop: 4, opacity: 0.65 }}>press <b>L</b> to change flow</div>
+                     {hover === t.id && flowMenu !== t.id && tagMenu !== t.id && !t.finalized && (
+                       <div className="muted" style={{ fontSize: 10, marginTop: 4, opacity: 0.65 }}>press <b>L</b> to tag{flows.length > 1 ? <> · <b>F</b> to change flow</> : null}</div>
+                     )}
+                     {tagMenu === t.id && (
+                       <div className="proj-menu" style={{ right: 6, left: "auto", top: 6, minWidth: 160, zIndex: 5 }} onClick={(e) => e.stopPropagation()} onMouseLeave={() => setTagMenu(null)}>
+                         <div className="path" style={{ padding: "4px 9px" }}>Tags</div>
+                         {TASK_TAGS.map((g) => (
+                           <button className="item" key={g.id} onClick={(e) => { e.stopPropagation(); toggleTag(t, g.id); }}>
+                             {tagsOf(t).includes(g.id) ? "✓ " : "   "}<span style={{ color: g.color }}>{g.label}</span>
+                           </button>
+                         ))}
+                       </div>
                      )}
                      {flowMenu === t.id && (
                        <div className="proj-menu" style={{ right: 6, left: "auto", top: 6, minWidth: 160, zIndex: 5 }} onClick={(e) => e.stopPropagation()} onMouseLeave={() => setFlowMenu(null)}>

@@ -6,7 +6,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { DATA_DIR, rel, safeRef, shortTitle, taskSlug, taskDirName, parseTaskDir, pipelineFlows, flattenFlows } from "../core/domain.js";
+import { DATA_DIR, rel, safeRef, shortTitle, taskSlug, taskDirName, parseTaskDir, pipelineFlows, flattenFlows, normalizeTags } from "../core/domain.js";
 import { git, isGitRepo, branchExists, baseBranchName, ensureTaskBranch, taskBranchName, taskDirOn, taskDirAt, removeTaskWorktree, stopRuns, healTaskFlow, validRef } from "./bridza-run.js";
 
 const BEMAIL = "bridza@local";
@@ -379,6 +379,9 @@ export function readRefs(root) {
     // another computer. Explicit `false` is kept so that unarchiving also wins
     // over a legacy `archived: true` left in an old task metadata.json.
     archived: (j && j.archived && typeof j.archived === "object" && !Array.isArray(j.archived)) ? j.archived : {},
+    // board-wide task tags, key → string[]. Lives here for the same reason as
+    // `archived`: it's display state that must survive a push to another device.
+    tags: (j && j.tags && typeof j.tags === "object" && !Array.isArray(j.tags)) ? j.tags : {},
   };
 }
 
@@ -395,6 +398,21 @@ export function setTaskArchived(root, pipeline, task, archived) {
   const commit = commitPaths(root, [DATA_DIR + "/refs.json"],
     `bridza: ${archived ? "archive" : "unarchive"} task ${key}`);
   return { ok: true, archived: !!archived, committed: commit.committed };
+}
+
+// Replace a task's tags with the given set. Same storage/commit path as
+// setTaskArchived — board display state at the repo root on the base branch.
+export function setTaskTags(root, pipeline, task, tags) {
+  const bad = validRef(pipeline, "pipeline") || validRef(task, "task");
+  if (bad) return { ok: false, error: bad };
+  const key = safeRef(pipeline) + "/" + safeRef(task);
+  const next = normalizeTags(tags);
+  const refs = readRefs(root);
+  if (next.length) refs.tags[key] = next; else delete refs.tags[key];
+  writeJSON(refsFile(root), refs);
+  const commit = commitPaths(root, [DATA_DIR + "/refs.json"],
+    `bridza: tag task ${key} ${next.length ? "\u2192 " + next.join(", ") : "\u2014 cleared"}`);
+  return { ok: true, tags: next, committed: commit.committed };
 }
 
 // Assign #numbers to the given task keys that don't have one yet. Commits once.
@@ -502,6 +520,7 @@ export function readProject(root) {
   const refs = refsAll.refs;
   const tombstones = new Set(refsAll.deleted);
   const archivedFlags = refsAll.archived;
+  const tagFlags = refsAll.tags;
   const base = baseBranchName(root);
   const scan = scanBranches(root);
   const pids = [...new Set([...listDirs(pipelinesRoot), ...scan.found.keys()])];
@@ -531,6 +550,7 @@ export function readProject(root) {
         // root refs.json wins; a legacy flag in the task's own metadata (written
         // by the old branch-local archive) still counts when there's no entry
         archived: archivedFlags[pid + "/" + tid] === undefined ? !!meta.archived : !!archivedFlags[pid + "/" + tid],
+        tags: normalizeTags(tagFlags[pid + "/" + tid]),
         stages, tracking: tr, branch: taskBranchName(pid, tid),
         target: meta.target || base,
         progress: stages.length ? Math.round((done / stages.length) * 100) : 0,
@@ -726,6 +746,7 @@ function deletePipelineIn(root, { id }) {
     const key = pid + "/" + tid;
     if (refs.refs[key] != null) { delete refs.refs[key]; refsTouched = true; }
     if (refs.archived[key] !== undefined) { delete refs.archived[key]; refsTouched = true; }
+    if (refs.tags[key] !== undefined) { delete refs.tags[key]; refsTouched = true; }
     if (!refs.deleted.includes(key)) { refs.deleted.push(key); refsTouched = true; }
   }
   if (refsTouched) { writeJSON(refsFile(root), refs); commitPaths(root, [DATA_DIR + "/refs.json"], `bridza: retire #refs of deleted pipeline ${who} — numbers are never reused`); }
@@ -932,6 +953,7 @@ function deleteTaskIn(root, { pipeline, task, deleteBranch = false }) {
   const refs = readRefs(root);
   delete refs.refs[key];
   delete refs.archived[key];
+  delete refs.tags[key];
   if (!refs.deleted.includes(key)) refs.deleted.push(key);
   writeJSON(refsFile(root), refs);
   commitPaths(root, [DATA_DIR + "/refs.json"], `bridza: retire ${refNum ? "#" + refNum : "the #ref"} of deleted task ${key} — numbers are never reused`);

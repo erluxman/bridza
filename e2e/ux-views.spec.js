@@ -10,7 +10,12 @@ test.describe.configure({ mode: "serial" });
 
 const openApp = async (page) => {
   await page.goto("/app");
-  await page.evaluate((dir) => localStorage.setItem("bridza-project", dir), FIXTURE);
+  await page.evaluate((dir) => {
+    localStorage.setItem("bridza-project", dir);
+    // the once-a-day Welcome dialog would sit over every click otherwise
+    const d = new Date();
+    localStorage.setItem("bridza-welcome", `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
+  }, FIXTURE);
   await page.goto("/app");
 };
 

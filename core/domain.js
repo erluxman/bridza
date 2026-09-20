@@ -991,3 +991,22 @@ export const CLI_TOOLS = [
     ],
   },
 ];
+
+// ── task tags ───────────────────────────────────────────────────────────────
+// Trello/GitHub-style labels on a kanban card. A fixed preset (no taxonomy CRUD
+// — see spec) so both the UI and the store can validate against the same list.
+export const TASK_TAGS = [
+  { id: "bug", label: "bug", color: "#e0625f" },
+  { id: "feature", label: "feature", color: "#4f9cf2" },
+  { id: "urgent", label: "urgent", color: "#d8a03a" },
+  { id: "frontend", label: "frontend", color: "#a78bfa" },
+  { id: "backend", label: "backend", color: "#1f9d6b" },
+  { id: "docs", label: "docs", color: "#8aa0b6" },
+];
+
+// Keep only known tag ids, deduped, in preset order — the one normalizer both
+// the API boundary and the board use.
+export function normalizeTags(tags) {
+  const want = new Set(Array.isArray(tags) ? tags : []);
+  return TASK_TAGS.filter((t) => want.has(t.id)).map((t) => t.id);
+}

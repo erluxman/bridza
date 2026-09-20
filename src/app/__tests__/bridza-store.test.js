@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { ensureDataDir, readProject, readPlan, savePlan, createPipeline, savePipeline, archivePipeline, saveKanbanOrder, createTask, deleteTask, readContext, saveContext, mergeTime, taskTime, addInbox, promoteInbox, discardInbox, setTaskArchived, deletePipeline } from "../../../server/bridza-store.js";
+import { ensureDataDir, readProject, readPlan, savePlan, createPipeline, savePipeline, archivePipeline, saveKanbanOrder, createTask, deleteTask, readContext, saveContext, mergeTime, taskTime, addInbox, promoteInbox, discardInbox, setTaskArchived, setTaskTags, deletePipeline } from "../../../server/bridza-store.js";
 import { runStage, git, ensureTaskWorktree, taskDirOn } from "../../../server/bridza-run.js";
 import { STARTER_PIPELINES, rel, judgeStageId, pipelineFlows, exportFlow, parseFlowFile, exportPipeline, parsePipelineFile, shortTitle } from "../../../core/domain.js";
 
@@ -717,6 +717,47 @@ describe("task archive state", () => {
     deleteTask(root, { pipeline: "marketing", task: "t1", deleteBranch: true });
     createTask(root, { pipeline: "marketing", id: "t1", title: "reused id" });
     expect(archivedOf(root, "t1")).toBe(false);
+  });
+});
+
+// Card tags (Trello/GitHub labels) are board state, stored and committed
+// exactly like the archive flag — see "task archive state" above.
+describe("task tags", () => {
+  const tagsOf = (r, id) => readProject(r).pipelines[0].tasks.find((t) => t.id === id).tags;
+
+  it("assigns several tags, commits them, and clears them", () => {
+    createPipeline(root, MARKETING);
+    createTask(root, { pipeline: "marketing", id: "t1", title: "ship it" });
+    expect(tagsOf(root, "t1")).toEqual([]);
+
+    expect(setTaskTags(root, "marketing", "t1", ["urgent", "bug"])).toMatchObject({ ok: true, tags: ["bug", "urgent"], committed: true });
+    expect(tagsOf(root, "t1")).toEqual(["bug", "urgent"]);        // preset order, not click order
+    expect(git(root, ["status", "--porcelain"]).trim()).toBe("");
+    expect(git(root, ["log", "-1", "--format=%s", "main"]).trim()).toBe("bridza: tag task marketing/t1 \u2192 bug, urgent");
+
+    // only the base branch travels between devices — the tags must ride on it
+    const other = tmp("bridza-clone-");
+    execFileSync("git", ["clone", "--single-branch", "--branch", "main", root, other]);
+    expect(tagsOf(other, "t1")).toEqual(["bug", "urgent"]);
+
+    expect(setTaskTags(root, "marketing", "t1", [])).toMatchObject({ ok: true, tags: [] });
+    expect(tagsOf(root, "t1")).toEqual([]);
+  });
+
+  it("drops unknown and duplicate tag ids, and validates the task ref", () => {
+    createPipeline(root, MARKETING);
+    createTask(root, { pipeline: "marketing", id: "t1", title: "ship it" });
+    expect(setTaskTags(root, "marketing", "t1", ["docs", "nope", "docs"]).tags).toEqual(["docs"]);
+    expect(setTaskTags(root, "marketing", "", ["docs"]).error).toMatch(/task/);
+  });
+
+  it("deleting a tagged task retires its tags too", () => {
+    createPipeline(root, MARKETING);
+    createTask(root, { pipeline: "marketing", id: "t1", title: "gone" });
+    setTaskTags(root, "marketing", "t1", ["bug"]);
+    deleteTask(root, { pipeline: "marketing", task: "t1", deleteBranch: true });
+    createTask(root, { pipeline: "marketing", id: "t1", title: "reused id" });
+    expect(tagsOf(root, "t1")).toEqual([]);
   });
 });
 

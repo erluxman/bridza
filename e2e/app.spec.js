@@ -9,7 +9,12 @@ test.describe.configure({ mode: "serial" });
 
 const openApp = async (page) => {
   await page.goto("/app");
-  await page.evaluate((dir) => localStorage.setItem("bridza-project", dir), FIXTURE);
+  await page.evaluate((dir) => {
+    localStorage.setItem("bridza-project", dir);
+    // the once-a-day Welcome dialog would sit over every click otherwise
+    const d = new Date();
+    localStorage.setItem("bridza-welcome", `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
+  }, FIXTURE);
   await page.goto("/app");
 };
 
@@ -251,4 +256,31 @@ test("recommendation UI is wired in the New pipeline modal", async ({ page }) =>
   const modal = page.locator(".modal");
   await expect(modal.getByRole("button", { name: /Analyze with AI/ })).toBeVisible();
   await expect(modal.locator("select option")).toHaveCount(11);   // the 11 categories
+});
+
+/* 9 ─ card tags: hover + "L" opens the picker, badges stick across a reload */
+test("hovering a card and pressing L tags it; tags persist and detach", async ({ page }) => {
+  await openApp(page);
+  await page.locator(".pipe", { hasText: "Engineering" }).first().click();
+  const card = page.locator(".kcard", { hasText: "E2E Feature" }).first();
+
+  await card.hover();
+  await expect(card).toContainText("press L to tag");
+  await page.keyboard.press("l");
+
+  const menu = card.locator(".proj-menu", { hasText: "Tags" });
+  await expect(menu).toBeVisible();
+  await menu.getByRole("button", { name: "bug" }).click();
+  await menu.getByRole("button", { name: "urgent" }).click();
+  await expect(card.locator(".kcard-tags .tag")).toHaveText(["bug", "urgent"]);
+
+  // committed board state, not component state — it survives a full reload
+  await page.reload();
+  const again = page.locator(".kcard", { hasText: "E2E Feature" }).first();
+  await expect(again.locator(".kcard-tags .tag")).toHaveText(["bug", "urgent"]);
+
+  await again.hover();
+  await page.keyboard.press("l");
+  await again.locator(".proj-menu").getByRole("button", { name: "bug" }).click();
+  await expect(again.locator(".kcard-tags .tag")).toHaveText(["urgent"]);
 });
