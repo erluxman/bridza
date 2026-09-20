@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "id": "plan-board-taxonomy-audit",
+  "pipeline": "engineering",
+  "title": "Plan board taxonomy and category audit",
+  "type": "subtask",
+  "status": "in-progress",
+  "finalized": false,
+  "stages": [],
+  "tracking": {}
+}

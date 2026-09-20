@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "id": "plan-board-validation-and-cleanup",
+  "pipeline": "engineering",
+  "title": "Plan board validation and consistency check",
+  "type": "subtask",
+  "status": "in-progress",
+  "finalized": false,
+  "stages": [],
+  "tracking": {}
+}

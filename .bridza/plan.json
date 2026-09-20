@@ -56,6 +56,24 @@
         "engineering/logo-animation-component"
       ],
       "any": []
+    },
+    "engineering/milestone-grouping-and-sequencing": {
+      "all": [
+        "engineering/plan-board-taxonomy-audit"
+      ],
+      "any": []
+    },
+    "engineering/workflow-dependency-mapping": {
+      "all": [
+        "engineering/milestone-grouping-and-sequencing"
+      ],
+      "any": []
+    },
+    "engineering/plan-board-validation-and-cleanup": {
+      "all": [
+        "engineering/workflow-dependency-mapping"
+      ],
+      "any": []
     }
   },
   "milestones": [
@@ -179,6 +197,18 @@
         "marketing-growth/a-tiktok-video-about-what-bridza-harness"
       ],
       "needs": []
+    },
+    {
+      "id": "ms-plan-board-organization",
+      "title": "Plan board organization & workflow",
+      "due": "",
+      "tasks": [
+        "engineering/plan-board-taxonomy-audit",
+        "engineering/milestone-grouping-and-sequencing",
+        "engineering/workflow-dependency-mapping",
+        "engineering/plan-board-validation-and-cleanup"
+      ],
+      "needs": []
     }
   ],
   "pos": {},
@@ -244,6 +274,10 @@
     "engineering/usage-based-design-changes-automatically": 10,
     "engineering/the-time-complexity-for-idea-to-a": 6,
     "engineering/system-design-diagrams-to-understand": 10,
-    "marketing-growth/a-tiktok-video-about-what-bridza-harness": 6
+    "marketing-growth/a-tiktok-video-about-what-bridza-harness": 6,
+    "engineering/plan-board-taxonomy-audit": 3,
+    "engineering/milestone-grouping-and-sequencing": 4,
+    "engineering/workflow-dependency-mapping": 4,
+    "engineering/plan-board-validation-and-cleanup": 2
   }
 }

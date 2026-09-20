@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "id": "milestone-grouping-and-sequencing",
+  "pipeline": "engineering",
+  "title": "Milestone grouping and sequencing",
+  "type": "subtask",
+  "status": "in-progress",
+  "finalized": false,
+  "stages": [],
+  "tracking": {}
+}

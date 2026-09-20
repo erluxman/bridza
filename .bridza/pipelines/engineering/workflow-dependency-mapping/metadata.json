@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "id": "workflow-dependency-mapping",
+  "pipeline": "engineering",
+  "title": "Workflow dependency and edge mapping",
+  "type": "subtask",
+  "status": "in-progress",
+  "finalized": false,
+  "stages": [],
+  "tracking": {}
+}
