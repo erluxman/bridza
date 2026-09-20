@@ -15,7 +15,12 @@
     "fix",
     "fix-review"
   ],
-  "routing": {},
+  "routing": {
+    "fix-review": {
+      "tool": "claude",
+      "model": ""
+    }
+  },
   "status": "in-progress",
   "finalized": false,
   "tracking": {
@@ -85,6 +90,26 @@
           "sessionId": null,
           "error": null,
           "log": "$ claude -p \"Task: creating PR failed it should take the titles and description from the…\\n\\nFit check — this task was filed under the \\\"Bugfix\\\" flow. The earlier stages' ou…\" --permission-mode acceptEdits --append-system-prompt \"You are an implementer. Read repro.md and fix the root cause with the smallest correct change — check every caller of the code you touch and fix at the share…\"\n· model: TOOL DEFAULT (no --model/-m flag — claude's own config decides)\nFix already in worktree from prior `fix` run. Verified it root-cause-correct, re-ran everything myself.\n\n## Fit check → stays Bugfix\n\nOne fn (`createPR`), one caller chain (`task.jsx:188` → `bridge.js:335` → `bridza-run.js:1545`). Both symptoms (wrong title/body + the failure) = same defect + its consequence. No breakdown needed. Proceeded.\n\n## Root cause (per `repro.md`)\n\n`server/bridza-run.js:1562` built the task path two ways wrong:\n\n```js\npath.join(root, DATA_DIR, rel.taskMeta(pipeline, task))\n//               ^^^^^^^^ rel.taskMeta already starts with DATA_DIR\n//                                            ^^^^ bare slug, but folder is \"00000070-<slug>/\"\n```\n\n`ENOENT` swallowed by `catch` → `title = slug`, `body = \"\"`. Empty body → `--body` omitted → `gh pr create` refuses w/o TTY. Separately: nothing ever pushed the task branch, so `--head` named a ref GitHub never saw.\n\n## Change — `server/bridza-run.js:1560-1588`\n\n1. Read via `readTaskField()` (shared helper, also used by `focusedContext`) → resolves `#ref` folder through `taskDirAt`/`taskDirOn`, branch tip first, working tree fallback. Both path bugs die at the shared path, not per call site.\n2. Context read moved out of the metadata `try` → bad `metadata.json` no longer discards the body too.\n3. `--body` always passed, empty or not.\n4. `git push -u origin <branch>` (120s timeout) before `gh` → failure returns `could not push <branch> to origin: <reason>`.\n\n## Shared-path audit\n\n- `grep \"DATA_DIR, rel\\.\"` across `server core src` → **zero** hits now. Line 1562/1564 were the only ones.\n- All 20 `rel.taskMeta`/`rel.taskContext` readers go through `taskDirOn`/`taskDirAt`/`readTaskField`. ✓\n- `createPR` has exactly one server caller + one UI caller. Both fixed by the single change.\n\n## Regression tests — `src/app/__tests__/bridza-run.test.js:681-745`\n\n3 cases, recording `gh` stub on `PATH`, local bare repo as origin's *push* url (fetch url stays GitHub so the remote check still passes). No network.\n\n| test | asserts |\n|---|---|\n| title/body from task files | argv has `--title <real title>`, `--body <real description>`, never the slug |\n| pushes task branch | branch absent from origin before, present after |\n| reports push failure | `could not push …`, `gh` never invoked |\n\n**Verified myself, not just taken from `fix.md`:**\n- Swapped in `HEAD`'s `bridza-run.js` → all 3 fail (`expected '' to contain 'bridza/engineering/demo-task'`, `expected true to be false`). Restored; diff back to `17 insertions(+), 6 deletions(-)`.\n- Post-fix: `9 files, 233 tests passed`.\n- eslint: both files are ignore-matched by config, no errors.\n\n## Flagged, not fixed (out of scope)\n\n`server/bridza-store.js:815` — `rel.taskMeta(up, ut)` with a bare id, no `taskDirAt`. Same class of bug, but it falls back to `readTaskMeta()` in its `catch`, so it degrades instead of breaking. Separate function, no relation to `createPR`. Worth its own task."
+        }
+      ]
+    },
+    "fix-review": {
+      "status": "running",
+      "seconds": 0,
+      "runs": [
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: creating PR failed it should take the titles and description from the…\n\ncreating PR failed it should take the titles and description from the task itself\n\nMerge readiness — this task's change will be merged into the branch \"main\" (on finalize Bridza merges this task's branch into it). Make the change READY TO BE MERGED into \"main\": review the task's branch against that branch (`git diff main...HEAD`, `git merge-tree`), resolve or flag conflicts with it, make sure outputs and docs name \"main\" (not \"main\") where a landing branch matters, and state plainly in your review output whether the merge into \"main\" will be clean. A delivered task must be merge-ready into \"main\", not just done.",
+          "startedAt": "2026-09-19T19:03:39.293Z",
+          "status": "running"
+        },
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: creating PR failed it should take the titles and description from the…\n\nMerge readiness — this task's change will be merged into the branch \"main\" (on finalize Bridza merges this task's branch into it). Make the change READY TO BE MERGED into \"main\": review the task's branch against that branch (`git diff main...HEAD`, `git merge-tree`), resolve or flag conflicts with it, make sure outputs and docs name \"main\" (not \"main\") where a landing branch matters, and state plainly in your review output whether the merge into \"main\" will be clean. A delivered task must be merge-ready into \"main\", not just done.",
+          "startedAt": "2026-09-19T19:08:09.052Z",
+          "status": "running"
         }
       ]
     }
