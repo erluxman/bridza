@@ -19,6 +19,10 @@
     "repro": {
       "tool": "claude",
       "model": ""
+    },
+    "fix": {
+      "tool": "claude",
+      "model": ""
     }
   },
   "status": "in-progress",
