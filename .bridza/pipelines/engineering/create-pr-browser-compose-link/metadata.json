@@ -6,6 +6,12 @@
   "type": "subtask",
   "status": "in-progress",
   "finalized": false,
-  "stages": ["spec", "build", "review"],
-  "tracking": {}
+  "stages": [
+    "spec",
+    "build",
+    "review"
+  ],
+  "tracking": {},
+  "flow": "feature",
+  "template": ""
 }
