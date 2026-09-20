@@ -1,8 +1,8 @@
-# ⏳ persist agent pickup choice
+# ✅ persist agent pickup choice
 
 `bridza/engineering/persist-agent-pickup-choice`  ·  pipeline `engineering`
 
-`███████████░░░░░`  **2/3** stages  ·  6m 29s tracked  ·  in-progress
+`████████████████`  **3/3** stages  ·  7m 53s tracked  ·  🎉 all stages done
 
 ## At a glance
 
@@ -10,7 +10,7 @@
 |--:|-------|--------|------|--------|-----:|
 | 1 | spec | ✅ done | 1m 44s | 2 files | 1 |
 | 2 | build | ✅ done | 4m 45s | 9 files | 2 |
-| 3 | review | ⏳ idle | — | — | — |
+| 3 | review | ✅ done | 1m 24s | 1 file | 1 |
 
 ## The story
 
@@ -30,9 +30,13 @@
 
 <sub>claude · session `4e1af95b-4d7d-4d96-9f52-25db3304e3a1` · exit 0</sub>
 
-### 3. review — ⏳ idle
+### 3. review — ✅ done · 1m 24s
 
-_not run yet_
+**Asked** — Task: persist agent pickup choice When I select an agent for a step in a task, it should persist and use that model only to execute that step in that stage for that task or card. It should be stored somewhere and it should be read from there so that I don't have to go back and check every single tim
+
+**Output** — `review.md`
+
+<sub>opencode · session `ses_f40934250ffeJz0EKlxieXrv0L` · exit 0</sub>
 
 ---
 
