@@ -15,7 +15,12 @@
     "build",
     "review"
   ],
-  "routing": {},
+  "routing": {
+    "build": {
+      "tool": "claude",
+      "model": ""
+    }
+  },
   "status": "in-progress",
   "finalized": false,
   "tracking": {
