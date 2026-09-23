@@ -606,7 +606,9 @@ export function ChatBubble({ onClick, live, turns = 0 }) {
   return (
     <button className={"chat-bubble" + (live ? " live" : "")} onClick={onClick}
       title={live ? "The agent is working — open the chat" : "Ask for a change — in plain words"}>
-      <span className="chat-bubble-ico">💬</span>
+      <svg className="chat-bubble-ico" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+        <path d="M12 3C6.5 3 2 6.8 2 11.5c0 2.4 1.2 4.6 3.1 6.1L4.5 21l3.9-2c1.1.3 2.3.5 3.6.5 5.5 0 10-3.8 10-8.5S17.5 3 12 3z" />
+      </svg>
       {live ? <i className="chat-bubble-dot" /> : turns > 0 ? <i className="chat-bubble-n">{turns}</i> : null}
     </button>
   );
