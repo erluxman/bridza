@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "id": "atlas-docs-knowledge-lens",
+  "pipeline": "engineering",
+  "title": "Atlas lens: docs, ADRs & code links",
+  "type": "subtask",
+  "flow": "feature",
+  "status": "in-progress",
+  "finalized": false,
+  "stages": ["spec", "build", "review"],
+  "tracking": {},
+  "target": "main"
+}

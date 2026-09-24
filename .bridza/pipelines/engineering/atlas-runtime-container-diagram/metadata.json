@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "id": "atlas-runtime-container-diagram",
+  "pipeline": "engineering",
+  "title": "Atlas lens: runtime container diagram (C4-style)",
+  "type": "subtask",
+  "flow": "feature",
+  "status": "in-progress",
+  "finalized": false,
+  "stages": ["spec", "build", "review"],
+  "tracking": {},
+  "target": "main"
+}

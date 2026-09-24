@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "id": "atlas-request-flow-map",
+  "pipeline": "engineering",
+  "title": "Atlas lens: request flow / sequence map",
+  "type": "subtask",
+  "flow": "feature",
+  "status": "in-progress",
+  "finalized": false,
+  "stages": ["spec", "build", "review"],
+  "tracking": {},
+  "target": "main"
+}

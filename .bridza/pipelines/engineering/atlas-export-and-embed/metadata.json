@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "id": "atlas-export-and-embed",
+  "pipeline": "engineering",
+  "title": "Export a lens as SVG / PNG / Mermaid",
+  "type": "subtask",
+  "flow": "feature",
+  "status": "in-progress",
+  "finalized": false,
+  "stages": ["spec", "build", "review"],
+  "tracking": {},
+  "target": "main"
+}

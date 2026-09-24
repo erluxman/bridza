@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "id": "atlas-module-dependency-graph",
+  "pipeline": "engineering",
+  "title": "Atlas lens: module dependency graph",
+  "type": "subtask",
+  "flow": "feature",
+  "status": "in-progress",
+  "finalized": false,
+  "stages": ["spec", "build", "review"],
+  "tracking": {},
+  "target": "main"
+}

@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "id": "atlas-git-history-lens",
+  "pipeline": "engineering",
+  "title": "Atlas lens: git history, churn & co-change",
+  "type": "subtask",
+  "flow": "feature",
+  "status": "in-progress",
+  "finalized": false,
+  "stages": ["spec", "build", "review"],
+  "tracking": {},
+  "target": "main"
+}
