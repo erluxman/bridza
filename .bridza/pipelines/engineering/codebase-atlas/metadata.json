@@ -1,13 +1,17 @@
 {
   "v": 1,
-  "id": "atlas-export-and-embed",
+  "id": "codebase-atlas",
   "pipeline": "engineering",
-  "title": "Export a lens as SVG / PNG / Mermaid",
+  "title": "Codebase Atlas — system design diagrams + AI copilot",
   "type": "subtask",
   "flow": "feature",
   "status": "in-progress",
   "finalized": false,
-  "stages": ["spec", "build", "review"],
+  "stages": [
+    "spec",
+    "build",
+    "review"
+  ],
   "tracking": {},
   "target": "main"
 }

@@ -68,71 +68,6 @@
         "product/reposition-the-product-as-jira-for-ai"
       ],
       "any": []
-    },
-    "engineering/atlas-module-dependency-graph": {
-      "all": [
-        "engineering/atlas-shell-and-file-map"
-      ],
-      "any": []
-    },
-    "engineering/atlas-runtime-container-diagram": {
-      "all": [
-        "engineering/atlas-shell-and-file-map"
-      ],
-      "any": []
-    },
-    "engineering/atlas-request-flow-map": {
-      "all": [
-        "engineering/atlas-shell-and-file-map"
-      ],
-      "any": []
-    },
-    "engineering/atlas-git-history-lens": {
-      "all": [
-        "engineering/atlas-shell-and-file-map"
-      ],
-      "any": []
-    },
-    "engineering/atlas-docs-knowledge-lens": {
-      "all": [
-        "engineering/atlas-shell-and-file-map"
-      ],
-      "any": []
-    },
-    "engineering/atlas-scan-cache-and-ignore": {
-      "all": [
-        "engineering/atlas-shell-and-file-map"
-      ],
-      "any": []
-    },
-    "engineering/atlas-ask-ai-about-selection": {
-      "all": [
-        "engineering/atlas-shell-and-file-map"
-      ],
-      "any": []
-    },
-    "engineering/atlas-ai-chat-thread-citations": {
-      "all": [
-        "engineering/atlas-ask-ai-about-selection"
-      ],
-      "any": []
-    },
-    "engineering/atlas-ai-architecture-overview": {
-      "all": [
-        "engineering/atlas-ask-ai-about-selection"
-      ],
-      "any": []
-    },
-    "engineering/atlas-export-and-embed": {
-      "all": [
-        "engineering/atlas-shell-and-file-map"
-      ],
-      "any": [
-        "engineering/atlas-module-dependency-graph",
-        "engineering/atlas-runtime-container-diagram",
-        "engineering/atlas-request-flow-map",
-        "engineering/atlas-git-history-lens"
-      ]
     }
   },
   "milestones": [
@@ -263,17 +198,7 @@
       "title": "Codebase Atlas — system design lenses + AI copilot",
       "due": "",
       "tasks": [
-        "engineering/atlas-shell-and-file-map",
-        "engineering/atlas-module-dependency-graph",
-        "engineering/atlas-runtime-container-diagram",
-        "engineering/atlas-request-flow-map",
-        "engineering/atlas-git-history-lens",
-        "engineering/atlas-docs-knowledge-lens",
-        "engineering/atlas-ask-ai-about-selection",
-        "engineering/atlas-ai-chat-thread-citations",
-        "engineering/atlas-ai-architecture-overview",
-        "engineering/atlas-export-and-embed",
-        "engineering/atlas-scan-cache-and-ignore"
+        "engineering/codebase-atlas"
       ],
       "needs": []
     }
@@ -421,10 +346,6 @@
       "w": 432,
       "h": 38
     },
-    "engineering/atlas-request-flow-map": {
-      "w": 358,
-      "h": 46
-    },
     "engineering/auto-advance-stop-and-resume": {
       "w": 510,
       "h": 42
@@ -488,17 +409,7 @@
     "engineering/system-design-diagrams-to-understand": 10,
     "marketing-growth/a-tiktok-video-about-what-bridza-harness": 6,
     "engineering/rebrand-landing-page-to-aira": 6,
-    "engineering/atlas-shell-and-file-map": 8,
-    "engineering/atlas-module-dependency-graph": 10,
-    "engineering/atlas-runtime-container-diagram": 8,
-    "engineering/atlas-request-flow-map": 7,
-    "engineering/atlas-git-history-lens": 10,
-    "engineering/atlas-docs-knowledge-lens": 6,
-    "engineering/atlas-ask-ai-about-selection": 10,
-    "engineering/atlas-ai-chat-thread-citations": 8,
-    "engineering/atlas-ai-architecture-overview": 6,
-    "engineering/atlas-export-and-embed": 5,
-    "engineering/atlas-scan-cache-and-ignore": 6
+    "engineering/codebase-atlas": 84
   },
   "archive": {
     "x": 1240,
