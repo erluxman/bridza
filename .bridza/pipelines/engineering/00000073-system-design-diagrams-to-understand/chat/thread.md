@@ -16,3 +16,11 @@ records in metadata.json and in each turn's commit message.
 
 **Agent:** I merged the 11 separate Atlas tickets into one ticket called "Codebase Atlas — system design diagrams + AI copilot". Its brief (`.bridza/pipelines/engineering/codebase-atlas/context.md`) now opens with a checklist of 11 steps you can tick off one at a time, and each step's detailed brief follows below it. The first step is the Atlas page with a file map, and the AI "click and ask" parts come in steps 7–9. I deleted the 11 old ticket folders and updated the plan board to match: the Codebase Atlas milestone now holds only this one ticket, estimated at the combined 84h, and the old dependency links between the tickets are gone. I haven't committed any of this.
 
+## 2026-09-24T16:39:47.290Z · turn 3 · claude · opus
+
+**You:** Can you also archive all the other tickets as well that are existing that are still there in our codebase? I mean like these Atlantis kind of tickets like they are so confusing. I would rather take one ticket and then slowly
+ fix something in each images rather than like trying to build perfect for everything. Basically, it's good that you remove potential new tickets but there are tickets for similar things already there. Can you check that as well and please archive them as well with these PR.
+
+**Agent:** Checking which existing tickets overlap with the atlas work, then archiving them.
+I archived the 9 old "atlas-…" tickets that were still showing (the AI chat, ask-AI-about-selection, docs, export, git history, dependency graph, request flow, runtime diagram and file map ones). The other 2 were already archived, so all 11 are now hidden and only the single "Codebase Atlas" ticket with its to-do list is left. It's a small change to the board's archive list in `.bridza/refs.json`, part of this branch, so it will go in with this PR. I looked through the rest of the board for other tickets covering the same diagrams or code-understanding work and found none; the per-task chat and git-noise tickets are about different things, so I left them alone. Nothing is deleted, and any of these can be unarchived later if you want one back.
+
