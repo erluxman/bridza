@@ -1,8 +1,8 @@
-# ⏳ We should be able to attach attachments and files to a ticket…
+# ✅ We should be able to attach attachments and files to a ticket…
 
 `bridza/engineering/we-should-be-able-to-attach-attachments`  ·  pipeline `engineering`
 
-`███████████░░░░░`  **2/3** stages  ·  4m 43s tracked  ·  in-progress
+`████████████████`  **3/3** stages  ·  9m 17s tracked  ·  🎉 all stages done
 
 ## At a glance
 
@@ -10,7 +10,7 @@
 |--:|-------|--------|------|--------|-----:|
 | 1 | spec | ✅ done | 1m 18s | 2 files | 1 |
 | 2 | build | ✅ done | 3m 25s | 9 files | 2 |
-| 3 | review | ⏳ idle | — | — | — |
+| 3 | review | ✅ done | 4m 34s | 1 file | 1 |
 
 ## The story
 
@@ -30,9 +30,13 @@
 
 <sub>claude · session `31f29a6b-5fd8-4752-9eb3-609d6bec8eac` · exit 0</sub>
 
-### 3. review — ⏳ idle
+### 3. review — ✅ done · 4m 34s
 
-_not run yet_
+**Asked** — Task: We should be able to attach attachments and files to a ticket… We should be able to attach attachments and files to a ticket from Kanban with a shortcut like Urgency. So, basically when I press L, I can fix the Urgency. Maybe when I press F, I should be able to select attachments and files. Me
+
+**Output** — `review.md`
+
+<sub>opencode · session `ses_f233fede2ffeiy3rHJMZMRMMtZ` · exit 0</sub>
 
 ---
 
