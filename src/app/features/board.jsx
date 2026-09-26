@@ -84,7 +84,8 @@ export function Board({ dir, pipeline, runningTasks, onOpen, onNewTask, onFlow, 
   // a card (after the search filter) are rendered unless the user asks for all
   const visibleColumns = showAllColumns ? columns : columns.filter((c) => filteredByCol[c].length > 0);
   // hover a card + press "L" → the tag picker for that task; "F" → a dropdown of
-  // this pipeline's stage flows, so you can retarget without opening the task.
+  // this pipeline's stage flows, so you can retarget without opening the task;
+  // "A" → pick files to attach to it.
   // Tagging is the frequent action so it owns L; the flow menu is rare and
   // destructive, and stays gated on the pipeline having several flows.
   const flows = pipeline.flows || [];
@@ -92,6 +93,10 @@ export function Board({ dir, pipeline, runningTasks, onOpen, onNewTask, onFlow, 
   const [hover, setHover] = useState(null);
   const [flowMenu, setFlowMenu] = useState(null);
   const [tagMenu, setTagMenu] = useState(null);
+  // "A" → the OS file picker; the chosen files are attached to the hovered task
+  const fileRef = useRef(null);
+  const attachFor = useRef(null);
+  const hoverFinalized = !!(hover && (pipeline.tasks || []).find((t) => t.id === hover)?.finalized);
   useEffect(() => {
     const onKey = (e) => {
       if ((e.key === "/" || (e.key === "k" && (e.metaKey || e.ctrlKey))) && !/^(input|textarea|select)$/i.test(e.target.tagName || "")) {
@@ -124,10 +129,22 @@ export function Board({ dir, pipeline, runningTasks, onOpen, onNewTask, onFlow, 
       // only one menu at a time — both sit at the card's top-right corner
       if (e.key === "l" || e.key === "L") { e.preventDefault(); setFlowMenu(null); setTagMenu(hover); }
       else if ((e.key === "f" || e.key === "F") && flows.length >= 2) { e.preventDefault(); setTagMenu(null); setFlowMenu(hover); }
+      else if ((e.key === "a" || e.key === "A") && !hoverFinalized && fileRef.current) { e.preventDefault(); attachFor.current = hover; fileRef.current.click(); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [hover, flows.length]);
+  }, [hover, flows.length, hoverFinalized]);
+  const onPickFiles = async (e) => {
+    const picked = [...(e.target.files || [])];
+    const task = attachFor.current;
+    e.target.value = "";
+    if (!picked.length || !task) return;
+    const toB64 = (f) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.onerror = rej; r.readAsDataURL(f); });
+    const files = await Promise.all(picked.map(async (f) => ({ name: f.name, data: await toB64(f) })));
+    const r = await api.attachFiles(dir, { pipeline: pipeline.id, task, files });
+    if (r.ok) { flash && flash(`attached ${r.files.length} file${r.files.length === 1 ? "" : "s"}`, 3000); onChange && onChange(); }
+    else flash && flash(r.error);
+  };
   // Escape follows the OPEN MENU, not the hover: the pointer leaves the card the
   // moment you reach for the menu (and the tag picker holds a focused input), so
   // a hover-scoped listener would strand an open menu with only the ✕ to close it.
@@ -195,6 +212,7 @@ const changeFlow = async (t, nf) => {
           ))}
         </div>
       )}
+      <input ref={fileRef} type="file" multiple hidden onChange={onPickFiles} />
       {termOpen && <TermDrawer dir={dir} onClose={() => setTermOpen(false)} />}
       {pipeline.tasks.length === 0 ? (
         <div className="content"><p className="muted">No tasks yet. Create one — it gets its own branch <code>bridza/{pipeline.id}/&lt;task&gt;</code>.</p></div>
@@ -214,9 +232,9 @@ const changeFlow = async (t, nf) => {
                      <TagChips tags={t.tags} />
                      <div className="muted mono kcard-branch">{t.branch}</div>
                      <div className="bar"><i style={{ width: t.progress + "%" }} /></div>
-                     <div className="muted" style={{ fontSize: 11, marginTop: 5 }}>{t.progress}% · {t.stages.length} stages</div>
+                     <div className="muted" style={{ fontSize: 11, marginTop: 5 }}>{t.progress}% · {t.stages.length} stages{t.attachments && t.attachments.length > 0 ? <> · 📎 {t.attachments.length}</> : null}</div>
                      {hover === t.id && flowMenu !== t.id && tagMenu !== t.id && !t.finalized && (
-                       <div className="muted" style={{ fontSize: 10, marginTop: 4, opacity: 0.65 }}>press <b>L</b> to tag{flows.length > 1 ? <> · <b>F</b> for flow</> : null}</div>
+                       <div className="muted" style={{ fontSize: 10, marginTop: 4, opacity: 0.65 }}>press <b>L</b> to tag · <b>A</b> to attach{flows.length > 1 ? <> · <b>F</b> for flow</> : null}</div>
                      )}
                      {flowMenu === t.id && (
                        <div className="proj-menu" style={{ right: 6, left: "auto", top: 6, minWidth: 160, zIndex: 5 }} onClick={(e) => e.stopPropagation()} onMouseLeave={() => setFlowMenu(null)}>

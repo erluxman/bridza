@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { DATA_DIR, rel, safeRef, shortTitle, taskSlug, taskDirName, parseTaskDir, pipelineFlows, flattenFlows, TAG_PALETTE, normalizeTagColor } from "../core/domain.js";
-import { git, isGitRepo, branchExists, baseBranchName, ensureTaskBranch, taskBranchName, taskDirOn, taskDirAt, removeTaskWorktree, stopRuns, healTaskFlow, validRef } from "./bridza-run.js";
+import { git, isGitRepo, branchExists, baseBranchName, ensureTaskBranch, taskBranchName, taskDirOn, taskDirAt, removeTaskWorktree, stopRuns, healTaskFlow, validRef, listAttachments } from "./bridza-run.js";
 
 const BEMAIL = "bridza@local";
 const BIDENT = ["-c", "user.name=bridza", "-c", "user.email=" + BEMAIL];
@@ -570,7 +570,7 @@ export function readPipelineDef(root, pipeline) {
 // The scan is CACHED on the branch-tip shas: the UI polls /state every few
 // seconds, and each ls-tree/show is a synchronous git spawn — rescanning only
 // when some bridza branch tip actually moved keeps the poll at one git call.
-let BRANCH_SCAN = { root: null, key: null, found: new Map(), taskToBranch: new Map(), metas: new Map() };
+let BRANCH_SCAN = { root: null, key: null, found: new Map(), taskToBranch: new Map(), metas: new Map(), attachments: new Map() };
 function scanBranches(root) {
   let refs = "";
   try { refs = git(root, ["for-each-ref", "--format=%(refname:short) %(objectname)", "refs/heads/bridza/"]).trim(); }
@@ -597,7 +597,7 @@ function scanBranches(root) {
       }
     }
   }
-  BRANCH_SCAN = { root, key: refs, found, taskToBranch, metas: new Map(), branches };
+  BRANCH_SCAN = { root, key: refs, found, taskToBranch, metas: new Map(), attachments: new Map(), branches };
   return BRANCH_SCAN;
 }
 
@@ -624,6 +624,13 @@ function readTaskMetaFromAnyBranch(root, scan, pipeline, task) {
   }
   scan.metas.set(key, own);
   return own;
+}
+
+// A task's attachment names, memoized like its metadata (tip movement invalidates).
+function attachmentsOf(root, scan, pipeline, task) {
+  const key = pipeline + "/" + task;
+  if (!scan.attachments.has(key)) scan.attachments.set(key, listAttachments(root, pipeline, task).map((f) => path.posix.basename(f)));
+  return scan.attachments.get(key);
 }
 
 // Full project state for the UI. Read-only — never writes to the working tree
@@ -679,6 +686,7 @@ export function readProject(root) {
         target: meta.target || base,
         progress: stages.length ? Math.round((done / stages.length) * 100) : 0,
         live: !!meta._live, onBranch: meta._onBranch || null,
+        attachments: attachmentsOf(root, scan, pid, tid),
       };
     });
     return { id: def.id || pid, label: def.label || pid, workingDir: def.workingDir || ".", stages: allStages, flows, templates: def.templates || [], archived: !!def.archived, kanbanOrder: def.kanbanOrder || [], tags: refsAll.tags, tasks };

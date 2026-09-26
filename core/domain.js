@@ -191,6 +191,8 @@ export const rel = {
   stage: (p, t, s) => rel.task(p, t) + "/" + safeRef(s),
   stageContext: (p, t, s) => rel.stage(p, t, s) + "/context.md",
   stageOutputs: (p, t, s) => rel.stage(p, t, s) + "/outputs",
+  // files the user attached to the task (hover a card, press A)
+  attachments: (p, t) => rel.task(p, t) + "/attachments",
   // the task's chat: turns live in metadata.json (chat.turns) for the app, and
   // as prose in thread.md for a person with git and grep — the same split the
   // stages use between their run records and prompts.md.

@@ -477,6 +477,48 @@ export function saveTaskFile(root, { pipeline, task, path: relPath, content, ame
   } catch (e) { return { ok: false, error: firstLine(e) }; }
 }
 
+// ── attachments: files the user attached to a task from the board ─────────
+// Stored under <task>/attachments/ on the task branch, one commit per upload.
+// Names are slugged like every other on-disk name; a taken name gets -1, -2….
+export function attachFiles(root, { pipeline, task, files }) {
+  if (!Array.isArray(files) || !files.length) return { ok: false, error: "no files" };
+  const wt = ensureTaskWorktree(root, pipeline, task);
+  if (!wt.ok) return { ok: false, error: wt.error };
+  const W = wt.worktree;
+  const dirRel = rel.attachments(pipeline, taskDirOn(W, pipeline, task));
+  try {
+    fs.mkdirSync(path.join(W, dirRel), { recursive: true });
+    const names = [];
+    for (const f of files) {
+      const ext = path.extname(String((f && f.name) || ""));
+      const base = safeRef(path.basename(String((f && f.name) || ""), ext));
+      const dot = ext.length > 1 ? "." + safeRef(ext.slice(1)) : "";
+      let name = base + dot;
+      for (let n = 1; fs.existsSync(path.join(W, dirRel, name)); n++) name = base + "-" + n + dot;
+      fs.writeFileSync(path.join(W, dirRel, name), Buffer.from(String((f && f.data) || ""), "base64"));
+      names.push(name);
+    }
+    git(W, ["add", "--", dirRel]);
+    git(W, ["-c", "user.name=bridza", "-c", "user.email=bridza@local", "commit", "-m",
+      `bridza: attach ${names.length} file${names.length === 1 ? "" : "s"} · ${safeRef(pipeline)}/${safeRef(task)}`, "--", dirRel]);
+    return { ok: true, files: names, sha: git(W, ["rev-parse", "HEAD"]).trim(), branch: wt.branch };
+  } catch (e) { return { ok: false, error: firstLine(e) }; }
+}
+
+// Repo-relative paths of a task's attachments, read from its branch tip.
+export function listAttachments(root, pipeline, task) {
+  const branch = taskBranchName(pipeline, task);
+  if (!branchExists(root, branch)) return [];
+  try { return git(root, ["ls-tree", "--name-only", branch, rel.attachments(pipeline, taskDirAt(root, branch, pipeline, task)) + "/"]).split("\n").filter(Boolean); }
+  catch (e) { return []; }
+}
+
+// The stage prompt's pointer to those files, so the agent can open them.
+export function attachmentsBlock(root, pipeline, task) {
+  const files = listAttachments(root, pipeline, task);
+  return files.length ? "## Attachments\n\n" + files.map((f) => "- " + f).join("\n") : "";
+}
+
 // ── live run registry ───────────────────────────────────────────────────────
 // The in-process truth of what is running RIGHT NOW. Committed metadata can say
 // "running" forever after a crashed run; this registry can't — entries exist
@@ -1021,7 +1063,7 @@ export function runStage(root, body, emit) {
     // still runs off its system prompt + upstream outputs. Default the text sent
     // to the tool (the stored run record keeps showing "no prompt — defaults").
     const basePrompt = (prompt && prompt.trim()) ? prompt : DEFAULT_STAGE_PROMPT;
-    const fullPrompt = focus ? String(basePrompt) + "\n\n" + focus : basePrompt;
+    const fullPrompt = [String(basePrompt), focus, attachmentsBlock(root, pipeline, task)].filter(Boolean).join("\n\n");
     // session reuse (opt-in per task): one session per (tool, model) across the
     // task's stages. claude picks the id up front (start→resume); opencode/codex
     // mint it and we capture it below. A model change starts a fresh session.

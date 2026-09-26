@@ -27,7 +27,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { DATA_DIR, CLI_TOOLS, pipelineFlows } from "../core/domain.js";
 import { readProject, createPipeline, savePipeline, archivePipeline, saveKanbanOrder, deletePipeline, createTask, deleteTask, readContext, saveContext, taskTime, mergeTime, addInbox, promoteInbox, discardInbox, readPlan, savePlan, assignRefs, readPipelineDef, setTaskArchived, createTag, updateTag, setTaskTags } from "./bridza-store.js";
-import { runStage, runStageAndAdvance, runChatTurn, attachRun, automateTask, finalizeTask, finishConflict, abortConflict, openDir, conflictedFiles, taskTimeline, commitDiff, branchDiff, workingDiff, openWorktree, toolAvailable, listActiveRuns, stopRuns, blastRadius, reopenStage, retargetTask, setTaskReuse, setStageRouting, listModels, termRun, ensureTaskWorktree, recommendPipelines, readTaskFile, saveTaskFile, listBranches, createPR } from "./bridza-run.js";
+import { runStage, runStageAndAdvance, runChatTurn, attachRun, automateTask, finalizeTask, finishConflict, abortConflict, openDir, conflictedFiles, taskTimeline, commitDiff, branchDiff, workingDiff, openWorktree, toolAvailable, listActiveRuns, stopRuns, blastRadius, reopenStage, retargetTask, setTaskReuse, setStageRouting, listModels, termRun, ensureTaskWorktree, recommendPipelines, readTaskFile, saveTaskFile, attachFiles, listBranches, createPR } from "./bridza-run.js";
 
 function resolveDir(raw) {
   if (!raw) return null;
@@ -310,6 +310,10 @@ export async function handleApi(req, res) {
       if (!root) return void need(), true;
       const b = (await json(req)) || {};
       res.end(JSON.stringify(setTaskTags(root, b.pipeline, b.task, b.tags))); return true;
+    }
+    if (M === "POST" && P === "/api/bridza/task/attach") {
+      if (!root) return void need(), true;
+      res.end(JSON.stringify(attachFiles(root, (await json(req)) || {}))); return true;
     }
     if (M === "POST" && P === "/api/bridza/run/stop") {
       if (!root) return void need(), true;

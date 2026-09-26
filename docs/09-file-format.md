@@ -25,6 +25,7 @@ lives next to it; `.bridza/` holds the pipelines, tasks, and their outputs.
         <task>/                        # e.g. task-506 — a leaf, NO .metadata
           metadata.json                # hard config + ALL tracking
           context.md                   # NL intent for the whole task
+          attachments/                 # files the user attached (board: hover + A)
           <stage>/                     # e.g. stage-1-research
             context.md                 # NL intent for this stage
             outputs/                    # the ONLY content files
@@ -140,6 +141,15 @@ intent. Nothing program-read lives in them.
 The stage's content files (what the tool produced). On a fresh stage an empty
 `outputs/` is materialised with a `.gitkeep`. Diffs/reviews are against the task
 branch timeline, not a per-stage branch.
+
+## `<task>/attachments/`
+
+Files the user attached to the task from the board (hover a card, press **A**).
+Written to the task branch in one commit per upload
+(`bridza: attach <n> file(s) · <pipeline>/<task>`). Names are slugged
+`[A-Za-z0-9_-]` (extension kept); a taken name gets `-1`, `-2`, … before the
+extension. Every stage prompt gets an `## Attachments` block listing their
+repo-relative paths; the block is omitted when there are none.
 
 ## Board state — `.bridza/refs.json`
 

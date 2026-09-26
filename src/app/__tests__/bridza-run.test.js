@@ -17,7 +17,7 @@ import {
   ensureTaskBranch, ensureTaskWorktree, taskWorktree, runStage, finalizeTask, retargetTask,
   getTaskSession, setTaskSession, clearTaskSessions,
   taskTimeline, branchExists, currentBranch, git, taskBranchName, parseDiff, commitDiff, branchDiff, workingDiff,
-  resolveRunnableTool, DEFAULT_STAGE_PROMPT, readTaskFile, saveTaskFile,
+  resolveRunnableTool, DEFAULT_STAGE_PROMPT, readTaskFile, saveTaskFile, attachFiles, attachmentsBlock,
   finishConflict, abortConflict, pendingConflict, conflictedFiles,
   taskTarget, listBranches, setStageRouting, stageRouting,
   attachRun, runStageAndAdvance, listActiveRuns,
@@ -306,6 +306,31 @@ describe("file editor — read + save", () => {
     expect(saveTaskFile(root, { pipeline: "marketing", task: "task-506", path: "/etc/passwd", content: "x" }).ok).toBe(false);
     expect(saveTaskFile(root, { pipeline: "marketing", task: "task-506", path: "a.txt", content: "x\n" }))
       .toMatchObject({ ok: true, committed: false, unchanged: true });
+  });
+});
+
+describe("attachments — files attached from the board", () => {
+  const B = "bridza/marketing/task-506";
+  const D = rel.attachments("marketing", "task-506");
+  const b64 = (t) => Buffer.from(t).toString("base64");
+
+  it("writes byte-identical files in ONE commit, suffixing a taken name", () => {
+    const r = attachFiles(root, { pipeline: "marketing", task: "task-506", files: [{ name: "shot.png", data: b64("\x00png") }, { name: "my log.txt", data: b64("hi") }] });
+    expect(r).toMatchObject({ ok: true, files: ["shot.png", "my-log.txt"] });
+    expect(git(root, ["log", "-1", "--format=%s", B]).trim()).toBe("bridza: attach 2 files · marketing/task-506");
+    expect(git(root, ["show", `${B}:${D}/shot.png`])).toBe("\x00png");
+
+    const before = git(root, ["rev-list", "--count", B]).trim();
+    expect(attachFiles(root, { pipeline: "marketing", task: "task-506", files: [{ name: "shot.png", data: b64("new") }] }).files).toEqual(["shot-1.png"]);
+    expect(Number(git(root, ["rev-list", "--count", B]).trim())).toBe(Number(before) + 1);
+    expect(git(root, ["show", `${B}:${D}/shot.png`])).toBe("\x00png");   // original untouched
+    expect(git(root, ["show", `${B}:${D}/shot-1.png`])).toBe("new");
+  });
+
+  it("stage prompt block lists the attachments; empty when there are none", () => {
+    expect(attachmentsBlock(root, "marketing", "task-506")).toBe("");
+    attachFiles(root, { pipeline: "marketing", task: "task-506", files: [{ name: "spec.pdf", data: b64("%PDF") }] });
+    expect(attachmentsBlock(root, "marketing", "task-506")).toBe(`## Attachments\n\n- ${D}/spec.pdf`);
   });
 });
 
