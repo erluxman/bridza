@@ -19,6 +19,10 @@
     "spec": {
       "tool": "claude",
       "model": ""
+    },
+    "build": {
+      "tool": "claude",
+      "model": ""
     }
   },
   "status": "in-progress",
@@ -43,6 +47,19 @@
           "sessionId": "6ee73589-ac17-429b-a6f4-6790f7d3ae70",
           "error": null,
           "log": "$ claude -p \"Task: We should be able to attach attachments and files to a ticket…\" --output-format stream-json --verbose --dangerously-skip-permissions --permission-mode acceptEdits --append-system-prompt \"You are a senior engineer. Write spec.md + acceptance.md from the task intent only. The smallest spec that answers what, why, and how we'll know it works — n…\"\n· model: TOOL DEFAULT (no --model/-m flag — claude's own config decides)\n· claude ready · claude-opus-5-5 · 75 tools\n· Bash cd /Users/risky/projects/erluxman.com/bridza.bridza-tasks/engineering/we-should-be-able-t…\n· Bash cd /Users/risky/projects/erluxman.com/bridza.bridza-tasks/engineering/we-should-be-able-t…\n· Bash cd /Users/risky/projects/erluxman.com/bridza.bridza-tasks/engineering/we-should-be-able-t…\n· Bash cd /Users/risky/projects/erluxman.com/bridza.bridza-tasks/engineering/we-should-be-able-t…\n· Bash cd /Users/risky/projects/erluxman.com/bridza.bridza-tasks/engineering/we-should-be-able-t…\nReading how context.md goes into stage prompts, then writing spec.\n· Bash cd /Users/risky/projects/erluxman.com/bridza.bridza-tasks/engineering/we-should-be-able-t…\n· Bash cd /Users/risky/projects/erluxman.com/bridza.bridza-tasks/engineering/we-should-be-able-t…\nI wrote `spec.md` and `acceptance.md` in `.bridza/pipelines/engineering/00000130-we-should-be-able-to-attach-attachments/spec/outputs/`. Nothing is committed yet.\n\n**Change from the idea:** your note says L sets urgency and suggests F for attaching. In the code, L opens the tag picker and F already opens the flow menu (`board.jsx:125-126`). So the spec uses **A** to attach instead.\n\n**Spec in brief:**\n- **Attach:** hover a Kanban card and press A to open the file picker. You can pick several files at once.\n- **Storage:** files are saved to `<task>/attachments/` on the task's branch in one commit. A name that already exists gets `-1`, `-2` added.\n- **Card:** shows `📎 <n>` when the task has attachments.\n- **Agents:** stage prompts get an `## Attachments` block listing the file paths, so the agent can open them.\n- **Docs:** `docs/09-file-format.md` gets an entry for the new folder.\n- **Out of scope:** deleting or renaming attachments, previews, drag-and-drop, attaching from the task view, and size limits.\n\n`acceptance.md` has 12 checks, covering the key behaviour, collision naming, cancelling the picker, the badge, the prompt block, and the tests to add.\n\nSome claude.ai connectors (Figma, Google Calendar) and plugin connectors (Asana, Atlassian, Intercom, Linear, Notion, Slack) need authorizing before they can be used. They weren't needed for this task.\n· done · 8 turns · 46s · $0.4024"
+        }
+      ]
+    },
+    "build": {
+      "status": "running",
+      "seconds": 0,
+      "runs": [
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: We should be able to attach attachments and files to a ticket…\n\nWe should be able to attach attachments and files to a ticket from Kanban with a shortcut like Urgency. So, basically when I press L, I can fix the Urgency. Maybe when I press F, I should be able to select attachments and files.\n\nFit check — this task was filed under the \"Feature\" flow. The earlier stages' outputs (research, requirements, design…) are in the worktree — read them, then judge whether this really is a single \"Feature\" task. The pipeline's other flows: \"Full product SDLC\" (Vision → Requirements → Design & Architecture → Sprint Planning → Implementation → Testing → Review & Release); \"Bugfix\" (Reproduce → Fix → Review); \"UI design\" (Spec → Design); \"Feature dissection\" (Dissect). If it belongs in a different flow (e.g. it's a multi-task feature that must be broken down, not implemented in one go), STOP: write flow-fit.md naming the right flow and why — the earlier stages' work stays on this branch — and do NO implementation. If it fits, proceed normally.",
+          "startedAt": "2026-09-26T07:59:55.616Z",
+          "status": "running"
         }
       ]
     }
