@@ -5,6 +5,7 @@ import * as api from "../api/client.js";
 import { STARTER_PIPELINES, pipelineFlows, parsePipelineFile, recommendFlow } from "../../../core/domain.js";
 import { base, slug, lsGet, lsSet, recKey } from "../lib/format.js";
 import { Modal, Field } from "../ui.jsx";
+import { Icon } from "../icons.jsx";
 
 export const greetingForHour = (h) => (h >= 0 && h <= 11 ? "Good morning" : h >= 12 && h <= 16 ? "Good afternoon" : "Good evening");
 
@@ -21,7 +22,7 @@ export function WelcomeDialog({ onClose }) {
       <div className="modal" role="dialog" aria-modal="true" aria-label="Welcome" onClick={(e) => e.stopPropagation()}>
         <div className="spread" style={{ marginBottom: 10 }}>
           <h2 style={{ marginTop: 0, fontSize: 17 }}>{greeting} 👋</h2>
-          <button className="btn ghost sm" onClick={onClose} title="Dismiss">✕</button>
+          <button className="btn ghost sm" onClick={onClose} title="Dismiss" aria-label="Dismiss"><Icon name="close" size={14} /></button>
         </div>
         <p style={{ margin: 0 }}>Good luck with today's work — make it count.</p>
       </div>

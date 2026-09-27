@@ -7,6 +7,7 @@ import * as api from "../api/client.js";
 import { gateSatisfied, criticalPath } from "../../../core/domain.js";
 import { Hamburger } from "../ui.jsx";
 import { TagMenu, TagChips, useTagActions } from "./tags.jsx";
+import { Icon } from "../icons.jsx";
 
 const PN = { H: 50, ROW: 86, GW: 34, GH: 18, SLOT: 15 };   // SLOT = vertical room per gate input
 // #16 — palette assigned to pipelines by order; nodes carry their pipeline's colour
@@ -508,7 +509,7 @@ export function PlanView({ dir, proj, runningTasks, onOpenTask, flash, onChange,
             title="Highlight the longest chain of remaining work — the path that sets the project's finish date">
             ⚡ Critical path{crit.path.length > 0 ? ` · ${crit.path.length}${hasEst ? " · ~" + Math.round(crit.length) + "h" : ""}` : ""}
           </button>
-          <button className="btn primary" onClick={addMilestone}>＋ Milestone</button>
+          <button className="btn primary" onClick={addMilestone}><Icon name="plus" size={14} /> Milestone</button>
         </div>
       </div>
       <div className="pipe-strip">
@@ -638,8 +639,8 @@ export function PlanView({ dir, proj, runningTasks, onOpenTask, flash, onChange,
         {critOn && !sel && !selMs && (
           <aside className="plan-panel">
             <div className="spread">
-              <b style={{ fontSize: 14 }}>⚡ Critical path</b>
-              <button className="btn ghost sm" onClick={() => setCritOn(false)}>✕</button>
+              <b style={{ fontSize: 14 }}><Icon name="bolt" size={14} /> Critical path</b>
+              <button className="btn ghost sm" onClick={() => setCritOn(false)} aria-label="Close"><Icon name="close" size={13} /></button>
             </div>
             {crit.length === 0 ? (
               <p className="muted" style={{ fontSize: 12 }}>🎉 No remaining work on any dependency chain — everything is done.</p>
@@ -681,13 +682,13 @@ export function PlanView({ dir, proj, runningTasks, onOpenTask, flash, onChange,
             <aside className="plan-panel">
               <div className="spread">
                 <b style={{ fontSize: 14 }}>{selTask.title}</b>
-                <button className="btn ghost sm" onClick={() => setSel(null)}>✕</button>
+                <button className="btn ghost sm" onClick={() => setSel(null)} aria-label="Close"><Icon name="close" size={13} /></button>
               </div>
               <div className="muted" style={{ fontSize: 11, marginBottom: 10 }}>{selTask.pipe} · <span className={"tag " + stateOf(selTask)}>{stateOf(selTask)}</span></div>
               <div style={{ display: "flex", alignItems: "flex-start", gap: 6, marginBottom: 10 }}>
                 <TagChips tags={selTask.tags} style={{ flex: 1, marginTop: 0 }} />
                 <button className="btn ghost sm" style={{ marginLeft: "auto" }} title="Tags"
-                  onClick={() => setTagPick((v) => !v)}>🏷 {selTask.tags.length || ""}</button>
+                  aria-label="Tags" onClick={() => setTagPick((v) => !v)}><Icon name="tag" size={13} /> {selTask.tags.length || ""}</button>
               </div>
               {tagPick && (
                 <TagMenu task={selTask} registry={(proj.pipelines.find((p) => p.id === selTask.pid) || {}).tags || {}}
@@ -730,7 +731,7 @@ export function PlanView({ dir, proj, runningTasks, onOpenTask, flash, onChange,
           <aside className="plan-panel">
             <div className="spread">
               <b style={{ fontSize: 14 }}>▦ Milestone</b>
-              <button className="btn ghost sm" onClick={() => setSelMs(null)}>✕</button>
+              <button className="btn ghost sm" onClick={() => setSelMs(null)} aria-label="Close"><Icon name="close" size={13} /></button>
             </div>
             <div className="field" style={{ marginTop: 8 }}><label>Name</label>
               <input className="input" value={selMile.title} onChange={(e) => patchMs(selMile.id, { title: e.target.value })} /></div>

@@ -11,6 +11,7 @@ import { lastRunTool, lastRunModel, buildChatTurns } from "../lib/record.js";
 import { CHAT_STAGE, isToolChatter } from "../../../core/domain.js";
 import { layoutNodes, LAYOUTS } from "../lib/layout.js";
 import { useCanvasOverrides, effLayout, CanvasNode } from "../lib/canvas.jsx";
+import { Icon } from "../icons.jsx";
 
 const STATUS = ["idle", "running", "done", "failed", "interrupted", "stopped"];
 const led = (s) => "uxv-led " + (STATUS.includes(s) ? s : "idle");
@@ -549,9 +550,9 @@ export function ChatPanel({
   return (
     <aside className="chat-panel">
       <div className="chat-hd">
-        <b>💬 Chat</b>
+        <b className="row" style={{ gap: 6 }}><Icon name="chat" size={15} /> Chat</b>
         <span className="uxv-dim" style={{ marginLeft: "auto" }}>{task.ref ? "#" + task.ref : ""}</span>
-        <button className="chat-x" onClick={onClose} title="Close chat">✕</button>
+        <button className="chat-x" onClick={onClose} title="Close chat" aria-label="Close chat"><Icon name="close" size={14} /></button>
       </div>
 
       <div className="chat-body" ref={bodyRef}>
@@ -606,7 +607,7 @@ export function ChatBubble({ onClick, live, turns = 0 }) {
   return (
     <button className={"chat-bubble" + (live ? " live" : "")} onClick={onClick}
       title={live ? "The agent is working — open the chat" : "Ask for a change — in plain words"}>
-      <span className="chat-bubble-ico">💬</span>
+      <span className="chat-bubble-ico"><Icon name="chat" size={24} /></span>
       {live ? <i className="chat-bubble-dot" /> : turns > 0 ? <i className="chat-bubble-n">{turns}</i> : null}
     </button>
   );

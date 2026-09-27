@@ -12,6 +12,7 @@ import { TagMenu, TagChips, useTagActions } from "./tags.jsx";
 import { Hamburger, ColGrip, useColWidth, Kv, Expandable } from "../ui.jsx";
 import { DiffView, FileModal } from "./diff.jsx";
 import { TermDrawer } from "./term.jsx";
+import { Icon } from "../icons.jsx";
 
 // where a task's auto-advance setting is remembered (per task, like the other
 // view preferences in this screen)
@@ -425,19 +426,19 @@ setResolveOpen(false);
             <button className={!showTerm && view === "stages" ? "on" : ""} onClick={() => setTaskView("stages")}>Stages</button>
             <button className={!showTerm && view === "inspector" ? "on" : ""} onClick={() => setTaskView("inspector")}>Inspector</button>
             <button className={!showTerm && view === "canvas" ? "on" : ""} onClick={() => setTaskView("canvas")}>Canvas</button>
-            <button className={showTerm ? "on" : ""} onClick={() => setShowTerm(true)}>⌨ Terminal</button>
+            <button className={showTerm ? "on" : ""} onClick={() => setShowTerm(true)}><Icon name="terminal" size={13} /> Terminal</button>
           </div>
           {taskLive && (
             <button className="btn danger" onClick={async () => {
               const r = await api.stopRun(dir, { pipeline: pipeline.id, task: task.id });
               flash(r.ok ? `stopped ${r.stopped} run(s)` : (r.error || "nothing to stop"), 4000);
               onChange();
-            }} title="Kill this task's live run(s) — the stop is recorded on the timeline">⏹ Stop</button>
+            }} title="Kill this task's live run(s) — the stop is recorded on the timeline"><Icon name="stop" size={13} /> Stop</button>
           )}
-          <button className="btn" onClick={openVscode} title="Open this task's branch worktree in a new VS Code window"><span style={{ color: "var(--accent)" }}>⧉</span> Open in VS Code</button>
+          <button className="btn" onClick={openVscode} title="Open this task's branch worktree in a new VS Code window"><Icon name="branch" size={14} /> Open in VS Code</button>
           <label className="switch" title="Auto-advance: once a stage you started finishes, AI runs each remaining stage after it (keeps going in the background). Start the task yourself with ▸ Run on its first stage — this never starts anything on its own.">
             <input type="checkbox" checked={autoAdvance} disabled={automating || task.finalized} onChange={(e) => toggleAutoAdvance(e.target.checked)} />
-            <span className="slider" /><span className="switch-lbl">{automating ? "⚡ Auto-advancing…" : "⚡ Auto-advance"}</span>
+            <span className="slider" /><span className="switch-lbl">{automating ? "Auto-advancing…" : "Auto-advance"}</span>
           </label>
           {handoff && (
             <button className="btn" onClick={followOn} disabled={!delivered}
@@ -581,7 +582,7 @@ setResolveOpen(false);
                 if (!window.confirm(`Delete ${task.ref ? "#" + task.ref + " " : ""}“${task.title}”?\n\nThis removes the task from the database (a "delete task info" commit). Git history — branch ${task.branch} — is kept.`)) return;
                 const r = await api.deleteTask(dir, { pipeline: pipeline.id, task: task.id });
                 if (r.ok) { flash("task deleted — git history kept", 4500); onBack(); onChange(); } else flash(r.error);
-              }}>🗑 Delete task</button>
+              }}><Icon name="trash" size={14} /> Delete task</button>
           </div>
 
           <TaskRelations dir={dir} proj={proj} taskKey={key} taskRef={task.ref} plan={plan} setPlan={setPlan} flash={flash} onOpenTask={onOpenTask} />
@@ -663,14 +664,14 @@ function Brief({ dir, pipeline, task, text, onSaved, flash }) {
   return (
     <div className="card" style={{ marginBottom: 12 }}>
       <div className="spread" style={{ marginBottom: body || editing ? 8 : 0 }}>
-        <div className="side-label" style={{ padding: 0 }} title="The task's intent (context.md) — fed to every stage prompt">📝 Brief</div>
+        <div className="side-label" style={{ padding: 0 }} title="The task's intent (context.md) — fed to every stage prompt"><Icon name="edit" size={12} /> Brief</div>
         {editing ? (
           <div className="row" style={{ gap: 6 }}>
             <button className="btn ghost sm" onClick={() => setEditing(false)}>Cancel</button>
             <button className="btn primary sm" onClick={save}>Save</button>
           </div>
         ) : (
-          <button className="btn ghost sm" onClick={() => { setDraft(body); setEditing(true); }}>✎ Edit</button>
+          <button className="btn ghost sm" onClick={() => { setDraft(body); setEditing(true); }}><Icon name="edit" size={13} /> Edit</button>
         )}
       </div>
       {editing ? (
@@ -729,7 +730,7 @@ function TaskRelations({ dir, proj, taskKey, plan, setPlan, flash, onOpenTask })
     <>
       <div className="card">
         <div className="side-label" style={{ padding: "0 0 6px" }}>Dependencies</div>
-        <div className="muted" style={{ fontSize: 11, margin: "2px 0 4px" }}>⛔ waits on</div>
+        <div className="muted" style={{ fontSize: 11, margin: "2px 0 4px" }}><Icon name="stop" size={11} /> waits on</div>
         {needs.map((k) => row(k, <button className="btn ghost sm" onClick={() => rmNeed(k)} title="Remove dependency">×</button>))}
         <select className="input" value="" onChange={(e) => e.target.value && addNeed(e.target.value)}>
           <option value="">＋ add dependency…</option>
@@ -737,12 +738,12 @@ function TaskRelations({ dir, proj, taskKey, plan, setPlan, flash, onOpenTask })
             .map((t) => <option key={t.key} value={t.key}>{t.pipe} / {name(t.key)}</option>)}
         </select>
         {blocks.length > 0 && <>
-          <div className="muted" style={{ fontSize: 11, margin: "8px 0 4px" }}>🧱 blocked by this task</div>
+          <div className="muted" style={{ fontSize: 11, margin: "8px 0 4px" }}><Icon name="alert" size={11} /> blocked by this task</div>
           {blocks.map((t) => row(t.key))}
         </>}
       </div>
       <div className="card">
-        <div className="side-label" style={{ padding: "0 0 6px" }}>🎯 Focused context</div>
+        <div className="side-label" style={{ padding: "0 0 6px" }}><Icon name="sparkle" size={12} /> Focused context</div>
         <p className="muted" style={{ fontSize: 11.5, margin: "0 0 8px" }}>Attach tickets whose intent should weigh heavily here — it's injected into every stage prompt.</p>
         {links.map((k) => row(k, <button className="btn ghost sm" onClick={() => saveLinks(links.filter((x) => x !== k))}>×</button>))}
         <select className="input" value="" onChange={(e) => e.target.value && saveLinks([...links, e.target.value])}>
@@ -936,7 +937,7 @@ function Stage({ dir, pipeline, task, def, track, tools, seconds, open, onToggle
                     <span className="muted mono" style={{ fontSize: 11 }}>{r.tool}{r.finishedAt ? " · " + new Date(r.finishedAt).toLocaleString() : ""}</span>
                   </div>
                   {r.prompt && <div className="run-prompt">{r.prompt}</div>}
-                  {r.error && <div className="run-error">⚠ {r.error}</div>}
+                  {r.error && <div className="run-error"><Icon name="alert" size={13} /> {r.error}</div>}
                   {r.log && (
                     <details className="run-log">
                       <summary>{r.status === "failed" ? "why it failed — tool output" : "tool output"} ({r.log.length > 3900 ? "last 4k" : r.log.split("\n").length + " lines"})</summary>

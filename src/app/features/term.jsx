@@ -8,6 +8,7 @@ import "@xterm/xterm/css/xterm.css";
 import { base } from "../lib/format.js";
 import { getTermSettings, subscribeTermSettings } from "../lib/settings.js";
 import { SettingsModal } from "./settings.jsx";
+import { Icon } from "../icons.jsx";
 
 export function TermDrawer({ dir, pipeline, task, onClose, full }) {
   const hostRef = useRef(null);
@@ -85,11 +86,11 @@ export function TermDrawer({ dir, pipeline, task, onClose, full }) {
   return (
     <div className={"term-drawer" + (full ? " full" : "")}>
       <div className="term-hd">
-        <span className="side-label" style={{ padding: 0, flex: "none" }}>⌨ {shell ? base(shell) : "Terminal"}</span>
+        <span className="side-label" style={{ padding: 0, flex: "none" }}><Icon name="terminal" size={13} /> {shell ? base(shell) : "Terminal"}</span>
         <span className="term-cwd" title={cwd || dir}>{cwd || (task ? "task worktree" : dir)}</span>
         <div className="row" style={{ flex: "none" }}>
-          <button className="btn ghost sm" onClick={() => setSettingsOpen(true)} title="Terminal font, size & ligatures">⚙</button>
-          <button className="btn ghost sm" onClick={kill} title="Close (kills the shell)">✕</button>
+          <button className="btn ghost sm" onClick={() => setSettingsOpen(true)} title="Terminal font, size & ligatures" aria-label="Terminal settings"><Icon name="settings" size={14} /></button>
+          <button className="btn ghost sm" onClick={kill} title="Close (kills the shell)" aria-label="Close"><Icon name="close" size={14} /></button>
         </div>
       </div>
       <div className="pty-host" ref={hostRef} />

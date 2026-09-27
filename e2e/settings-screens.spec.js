@@ -60,7 +60,7 @@ test("settings: category rail + Terminal panel, end to end", async ({ page }) =>
   const pane = page.locator(".settings-pane");
 
   // rail: one button per registry entry, first one active
-  await expect(rail).toHaveCount(1);
+  await expect(rail).toHaveCount(2);
   await expect(rail.first()).toHaveText("Terminal");
   await expect(rail.first()).toHaveAttribute("aria-current", "page");
   // two panes side by side, wide modal, no leftover inline "Terminal" heading

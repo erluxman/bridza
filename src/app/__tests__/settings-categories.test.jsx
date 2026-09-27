@@ -107,16 +107,17 @@ describe("Settings categories", () => {
     mount({ categories: testCategories });
 
     const buttons = host.querySelectorAll(".settings-cats button");
-    expect(buttons.length).toBe(2);
+    const last = buttons.length - 1;
+    expect(buttons.length).toBe(CATEGORIES.length + 1);
     expect(buttons[0].getAttribute("aria-current")).toBe("page");
-    expect(buttons[1].getAttribute("aria-current")).toBeNull();
+    expect(buttons[last].getAttribute("aria-current")).toBeNull();
 
     act(() => {
-      buttons[1].click();
+      buttons[last].click();
     });
 
     expect(buttons[0].getAttribute("aria-current")).toBeNull();
-    expect(buttons[1].getAttribute("aria-current")).toBe("page");
+    expect(buttons[last].getAttribute("aria-current")).toBe("page");
 
     const dummyPane = host.querySelector(".dummy-pane");
     expect(dummyPane).toBeTruthy();

@@ -124,7 +124,7 @@ test("export pipeline → import as new pipeline; import a single flow from a pi
   expect(parsed.flows.length).toBe(2);
 
   // import it from ＋ New pipeline (renamed to avoid the id clash)
-  await page.locator(".pipe", { hasText: "＋ New pipeline" }).click();
+  await page.locator(".pipe", { hasText: "New pipeline" }).click();
   const modal = page.locator(".modal");
   await modal.locator('input[type="file"]').setInputFiles(file);
   await expect(modal.locator(".tag", { hasText: "2 flows" })).toBeVisible();
@@ -169,7 +169,7 @@ test("pipeline timeline gates downstream tasks; estimates weight the critical pa
   await openApp(page);
 
   // the starter handoff materialized a Product → Engineering edge at creation
-  await page.locator(".pipe", { hasText: "🗺 Plan" }).click();
+  await page.locator(".pipe", { hasText: "Plan" }).click();
   await expect(page.locator(".pipe-strip")).toBeVisible();
   await expect(page.locator(".pipe-edge", { hasText: "Product → Engineering" })).toBeVisible();
   expect(await page.locator(".pipe-chip").count()).toBeGreaterThanOrEqual(3);
@@ -197,7 +197,7 @@ test("pipeline timeline gates downstream tasks; estimates weight the critical pa
   await expect(page.locator(".toast")).toContainText(/blocked by the plan/i, { timeout: 30_000 });
 
   // the board shows it blocked; set a cost estimate and see it on the node + path
-  await page.locator(".pipe", { hasText: "🗺 Plan" }).click();
+  await page.locator(".pipe", { hasText: "Plan" }).click();
   const blocked = page.locator(".plan-node.blocked", { hasText: "Gated build" });
   await expect(blocked).toBeVisible();
   await blocked.click();
@@ -247,7 +247,7 @@ test("a delivered task follows on into its handoff flow, gated on the source", a
 /* 8 ─ AI pipeline recommendation entry points exist (LLM itself not exercised) */
 test("recommendation UI is wired in the New pipeline modal", async ({ page }) => {
   await openApp(page);
-  await page.locator(".pipe", { hasText: "＋ New pipeline" }).click();
+  await page.locator(".pipe", { hasText: "New pipeline" }).click();
   const modal = page.locator(".modal");
   await expect(modal.getByRole("button", { name: /Analyze with AI/ })).toBeVisible();
   await expect(modal.locator("select option")).toHaveCount(11);   // the 11 categories

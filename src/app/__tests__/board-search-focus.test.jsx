@@ -11,7 +11,7 @@
 // caret got yanked back into it roughly every 4 seconds no matter what the
 // user was doing.
 //
-// Focus now follows the intent to open — the 🔍 click or the ⌘K / "/"
+// Focus now follows the intent to open — the search-button click or the ⌘K / "/"
 // shortcut — and nothing else.
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { act } from "react";
@@ -62,7 +62,7 @@ const type = async (el, text) => {
 
 const $ = (sel) => container.querySelector(sel);
 const searchInput = () => $("input.search-input");
-const searchButton = () => [...container.querySelectorAll("button")].find((b) => b.textContent.includes("🔍"));
+const searchButton = () => [...container.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Search tasks");
 const newTaskButton = () => [...container.querySelectorAll("button")].find((b) => b.textContent.includes("New task"));
 
 beforeEach(() => {

@@ -8,6 +8,7 @@ import { Hamburger } from "../ui.jsx";
 import { TermDrawer } from "./term.jsx";
 import { applyKanbanOrder } from "./kanban-order.js";
 import { TagMenu, TagChips, useTagActions } from "./tags.jsx";
+import { Icon } from "../icons.jsx";
 
 const DONE_COL = "__done__";
 
@@ -160,7 +161,7 @@ const changeFlow = async (t, nf) => {
       <div className="topbar">
         <div className="row"><Hamburger collapsed={collapsed} onExpandSide={onExpandSide} /><h1>{pipeline.label}</h1></div>
         <div className="row">
-          <button className={"btn ghost" + (termOpen ? " on" : "")} onClick={() => setTermOpen((o) => !o)} title="Terminal at the repo root">⌨ Terminal</button>
+          <button className={"btn ghost" + (termOpen ? " on" : "")} onClick={() => setTermOpen((o) => !o)} title="Terminal at the repo root"><Icon name="terminal" size={14} /> Terminal</button>
           {searchOpen ? (
             <input
               ref={searchRef}
@@ -171,22 +172,22 @@ const changeFlow = async (t, nf) => {
               onBlur={(e) => { if (!e.target.value) setSearchOpen(false); }}
             />
           ) : (
-            <button className="btn ghost" onClick={() => setSearchOpen(true)} title="Search tasks (press /)">🔍</button>
+            <button className="btn ghost" onClick={() => setSearchOpen(true)} title="Search tasks (press /)" aria-label="Search tasks"><Icon name="search" size={15} /></button>
           )}
           <label className="muted col-toggle" title="Show every column, or only the ones holding a card">
             <input type="checkbox" checked={showAllColumns} onChange={(e) => toggleShowAll(e.target.checked)} />
             Show all columns
           </label>
-          <button className="btn ghost" onClick={onFlow}>⚙ Stage flow</button>
-          <button className="btn ghost" onClick={() => setShowArchived(!showArchived)}>🗄 Archived</button>
-          <button className="btn primary" onClick={onNewTask}>＋ New task</button>
+          <button className="btn ghost" onClick={onFlow}><Icon name="flow" size={14} /> Stage flow</button>
+          <button className="btn ghost" onClick={() => setShowArchived(!showArchived)}><Icon name="archive" size={14} /> Archived</button>
+          <button className="btn primary" onClick={onNewTask}><Icon name="plus" size={14} /> New task</button>
         </div>
       </div>
       {showArchived && (
         <div className="archive-panel" style={{ position: "fixed", top: 0, right: 0, bottom: 0, width: "320px", background: "var(--bg-1)", borderLeft: "1px solid var(--line)", zIndex: 100, overflowY: "auto", padding: "20px", boxShadow: "-10px 0 20px #0004" }}>
           <div className="spread" style={{ marginBottom: 16 }}>
             <h2 style={{ fontSize: 17, margin: 0 }}>Archived ({archivedTasks.length})</h2>
-            <button className="btn ghost sm" onClick={() => setShowArchived(false)}>✕</button>
+            <button className="btn ghost sm" onClick={() => setShowArchived(false)} aria-label="Close"><Icon name="close" size={13} /></button>
           </div>
           {archivedTasks.map(t => (
             <div key={t.id} className="kcard" style={{ marginBottom: 8 }} onClick={() => onOpen(t.id)}>
@@ -210,7 +211,7 @@ const changeFlow = async (t, nf) => {
                 {filteredByCol[c].map((t) => (
                    <div className="kcard" key={t.id} style={{ position: "relative" }} onClick={() => onOpen(t.id)}
                      onMouseEnter={() => setHover(t.id)} onMouseLeave={() => { setHover((h) => (h === t.id ? null : h)); }}>
-                     <div className="spread"><b title={t.title}>{t.ref ? <span className="tref">#{t.ref}</span> : null}{t.title}</b><div style={{ display: "flex", gap: "6px", alignItems: "center" }}>{runningTasks && runningTasks.has(pipeline.id + "/" + t.id) ? <span className="tag running"><span className="livedot" /> running</span> : t.finalized && !t.archived && <span className="tag done">✓</span>}<button className="btn sm ghost" onClick={(e) => toggleArchive(e, t)} title={t.archived ? "Restore from archive" : "Archive task"}>🗄</button></div></div>
+                     <div className="spread"><b title={t.title}>{t.ref ? <span className="tref">#{t.ref}</span> : null}{t.title}</b><div style={{ display: "flex", gap: "6px", alignItems: "center" }}>{runningTasks && runningTasks.has(pipeline.id + "/" + t.id) ? <span className="tag running"><span className="livedot" /> running</span> : t.finalized && !t.archived && <span className="tag done" aria-label="done"><Icon name="check" size={11} /></span>}<button className="btn sm ghost" onClick={(e) => toggleArchive(e, t)} title={t.archived ? "Restore from archive" : "Archive task"}><Icon name="archive" size={13} /></button></div></div>
                      <TagChips tags={t.tags} />
                      <div className="muted mono kcard-branch">{t.branch}</div>
                      <div className="bar"><i style={{ width: t.progress + "%" }} /></div>

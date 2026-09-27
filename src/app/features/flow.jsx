@@ -8,6 +8,7 @@ import { slug, downloadJSON } from "../lib/format.js";
 import { layoutNodes, LAYOUTS } from "../lib/layout.js";
 import { useCanvasOverrides, effLayout, CanvasNode } from "../lib/canvas.jsx";
 import { Hamburger, Modal } from "../ui.jsx";
+import { Icon } from "../icons.jsx";
 
 const OUT_TYPES = ["doc", "data", "code", "media", "value", "text", "asset", "git", "issue"];
 const mkStage = () => ({ id: "stage-" + Math.random().toString(36).slice(2, 7), name: "New stage", hint: "", tool: "opencode", systemPrompt: "Operate only on the previous stage's outputs. Produce only this stage's outputs.", outputs: [{ name: "out.md", type: "doc", note: "" }], specs: [], shell: [], gate: "Output reviewed", auto: true, judge: false });
@@ -177,7 +178,7 @@ export function PipelineFlow({ dir, proj, pipeline, tools, onClose, onSaved, fla
               <button className="btn ghost sm" onClick={() => downloadFlow(activeFlow)} title="Export this flow as a JSON file">⤓</button>
               <button className="btn ghost sm" onClick={() => emailFlow(activeFlow, "mailto")} title="Email this flow via your default mail app">✉</button>
               <button className="btn ghost sm" onClick={() => emailFlow(activeFlow, "gmail")} title="Email this flow via Gmail (opens a compose window)">✉ᴳ</button>
-              <button className="btn ghost sm" onClick={delFlowActive} disabled={flows.length <= 1} title="Delete this flow">🗑</button>
+              <button className="btn ghost sm" onClick={delFlowActive} disabled={flows.length <= 1} title="Delete this flow" aria-label="Delete this flow"><Icon name="trash" size={13} /></button>
             </div>
 
             <div className="flow-canvas-stage">
@@ -187,7 +188,7 @@ export function PipelineFlow({ dir, proj, pipeline, tools, onClose, onSaved, fla
                 <aside className="uxv-sheet flow-sheet">
                   <div className="row spread" style={{ marginBottom: 8 }}>
                     <b>Edit stage · {selIdx + 1}/{activeFlow.stages.length}</b>
-                    <button className="btn ghost sm" onClick={() => setSelStageId(null)} title="Close">✕</button>
+                    <button className="btn ghost sm" onClick={() => setSelStageId(null)} title="Close" aria-label="Close"><Icon name="close" size={13} /></button>
                   </div>
                   <FlowNode s={selStage} i={selIdx} total={activeFlow.stages.length} tools={tools} inputs={inputsFor(activeFlow, selIdx)}
                     patch={(p) => patch(fi, selIdx, p)} onJudge={() => setJudge(fi, selIdx)} onUp={() => move(fi, selIdx, -1)} onDown={() => move(fi, selIdx, 1)}
@@ -273,7 +274,7 @@ function FlowNode({ s, i, total, tools, inputs, patch, onJudge, onUp, onDown, on
           <button className="btn ghost sm" onClick={onUp} disabled={i === 0} title="Move up">↑</button>
           <button className="btn ghost sm" onClick={onDown} disabled={i === total - 1} title="Move down">↓</button>
           <button className="btn ghost sm" onClick={onDup} title="Duplicate">⧉</button>
-          <button className="btn ghost sm" onClick={onDel} disabled={total <= 1} title="Delete">🗑</button>
+          <button className="btn ghost sm" onClick={onDel} disabled={total <= 1} title="Delete" aria-label="Delete"><Icon name="trash" size={13} /></button>
         </div>
       </div>
       <div className="fnode-io">

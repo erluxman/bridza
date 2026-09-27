@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Modal, Field } from "../ui.jsx";
 import { getTermSettings, setTermSettings, TERM_DEFAULTS } from "../lib/settings.js";
+import { getAppearance, setAppearance, applyAppearance, LOOKS, SURFACES } from "../lib/appearance.js";
+import { Icon } from "../icons.jsx";
 
 const FONTS = [
   "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
@@ -51,8 +53,48 @@ export function TerminalPanel({ value = getTermSettings(), onChange }) {
   );
 }
 
+// The look applies live while the dialog is open (so you see it), and Cancel
+// puts the saved one back.
+export function AppearancePanel({ value = getAppearance(), onChange }) {
+  const update = (patch) => onChange({ ...value, ...patch });
+  const cleaner = value.look === "cleaner";
+  return (
+    <div>
+      <Field label="Look">
+        <div className="look-picks">
+          {LOOKS.map((l) => (
+            <button key={l.id} type="button" className={"look-pick" + (value.look === l.id ? " on" : "")} aria-pressed={value.look === l.id} onClick={() => update({ look: l.id })}>
+              <span className={"look-prev " + l.id} />
+              <b>{l.label}</b>
+              <span className="look-hint">{l.hint}</span>
+            </button>
+          ))}
+        </div>
+      </Field>
+      <Field label="Surface colour">
+        <div className="surface-row">
+          {SURFACES.map((c) => (
+            <button key={c.id} type="button" title={c.label} aria-label={c.label} aria-pressed={value.surface === c.id} disabled={!cleaner}
+              className={"surface-dot" + (value.surface === c.id ? " on" : "")}
+              style={{ background: `radial-gradient(circle at 70% 25%, ${c.glow}, ${c.swatch} 70%)` }}
+              onClick={() => update({ surface: c.id })} />
+          ))}
+        </div>
+      </Field>
+      <Field label="Motion">
+        <label className="row" style={{ gap: 8, fontSize: 13 }}>
+          <input type="checkbox" checked={value.motion} disabled={!cleaner} onChange={(e) => update({ motion: e.target.checked })} />
+          <span className="muted">Let the lights behind the surface drift slowly.</span>
+        </label>
+      </Field>
+    </div>
+  );
+}
+
 export const CATEGORIES = [
-  { id: "terminal", label: "Terminal", Panel: TerminalPanel },
+  { id: "terminal", label: "Terminal", icon: "terminal", Panel: TerminalPanel },
+  { id: "appearance", label: "Appearance", icon: "palette", Panel: AppearancePanel,
+    load: getAppearance, preview: applyAppearance, revert: () => applyAppearance(), save: setAppearance },
 ];
 
 export function SettingsModal({ onClose, categories = CATEGORIES }) {
@@ -62,6 +104,8 @@ export function SettingsModal({ onClose, categories = CATEGORIES }) {
     categories.forEach((cat) => {
       if (cat.id === "terminal") {
         d[cat.id] = getTermSettings();
+      } else if (cat.load) {
+        d[cat.id] = cat.load();
       } else {
         d[cat.id] = cat.initialValue || {};
       }
@@ -81,11 +125,16 @@ export function SettingsModal({ onClose, categories = CATEGORIES }) {
         ligatures: t.ligatures,
       });
     }
+    categories.forEach((cat) => { if (cat.save && drafts[cat.id]) cat.save(drafts[cat.id]); });
+    onClose();
+  };
+  const cancel = () => {
+    categories.forEach((cat) => cat.revert && cat.revert());
     onClose();
   };
 
   return (
-    <Modal title="⚙ Settings" onClose={onClose} onConfirm={save} confirm="Save" wide>
+    <Modal title="Settings" onClose={cancel} onConfirm={save} confirm="Save" wide>
       <div className="settings-body">
         <div className="settings-cats">
           {categories.map((cat) => (
@@ -94,7 +143,7 @@ export function SettingsModal({ onClose, categories = CATEGORIES }) {
               aria-current={cat.id === active ? "page" : undefined}
               onClick={() => setActive(cat.id)}
             >
-              {cat.label}
+              {cat.icon && <Icon name={cat.icon} size={15} />}{cat.label}
             </button>
           ))}
         </div>
@@ -103,10 +152,11 @@ export function SettingsModal({ onClose, categories = CATEGORIES }) {
             <ActivePanel
               value={drafts[activeCategory.id]}
               onChange={(next) =>
-                setDrafts((prev) => ({
-                  ...prev,
-                  [activeCategory.id]: typeof next === "function" ? next(prev[activeCategory.id]) : next,
-                }))
+                setDrafts((prev) => {
+                  const v = typeof next === "function" ? next(prev[activeCategory.id]) : next;
+                  if (activeCategory.preview) activeCategory.preview(v);
+                  return { ...prev, [activeCategory.id]: v };
+                })
               }
             />
           )}

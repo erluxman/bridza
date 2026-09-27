@@ -2,6 +2,8 @@
 // and top-level routing between the screens; every screen lives in features/.
 import { useState, useEffect, useCallback, useRef } from "react";
 import "./bridza.css";
+import "./cleaner.css";
+import { applyAppearance } from "./lib/appearance.js";
 import * as api from "./api/client.js";
 import confetti from "canvas-confetti";
 import { LS, readRecents, today } from "./lib/format.js";
@@ -13,6 +15,9 @@ import { Board } from "./features/board.jsx";
 import { TaskDetail } from "./features/task.jsx";
 import { PipelineFlow } from "./features/flow.jsx";
 import { PlanView } from "./features/plan.jsx";
+
+// the look is on <html> before the first paint of the app
+applyAppearance();
 
 export default function App() {
   // the open project is in the tab's own URL (?dir=) — two tabs on two repos each

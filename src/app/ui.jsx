@@ -3,7 +3,7 @@
 // rows, the modal shell, and labelled form fields.
 import { useState, useEffect } from "react";
 
-export const Hamburger = ({ collapsed, onExpandSide }) => collapsed ? <button className="btn ghost sm" title="Show pipelines" onClick={onExpandSide}>☰</button> : null;
+export const Hamburger = ({ collapsed, onExpandSide }) => collapsed ? <button className="btn ghost sm" title="Show pipelines" aria-label="Show pipelines" onClick={onExpandSide}><svg className="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button> : null;
 
 // #3 — draggable column widths, persisted per key. `side` says which edge the
 // grip sits on: "left" column grows as you drag right, "right" column grows as

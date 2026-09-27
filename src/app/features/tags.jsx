@@ -7,6 +7,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import * as api from "../api/client.js";
 import { TAG_PALETTE } from "../../../core/domain.js";
+import { Icon } from "../icons.jsx";
 
 // A tag's colour is a value now, not a class, so the two properties the old
 // .tag-<name> rules set are set inline. "55" is the same ~33% alpha border the
@@ -117,8 +118,8 @@ export function TagMenu({ task, registry, onToggle, onCreate, onRecolor, onClose
       <div className="path" style={{ padding: "4px 9px", display: "flex", alignItems: "center", gap: 6 }}>
         <span style={{ flex: 1 }}>Tags</span>
         <button className="btn sm ghost" title="Manage tag colours" aria-label="Manage tag colours"
-          onClick={(e) => { e.stopPropagation(); setManage(true); }}>⚙</button>
-        <button className="btn sm ghost" onClick={onClose}>✕</button>
+          onClick={(e) => { e.stopPropagation(); setManage(true); }}><Icon name="settings" size={13} /></button>
+        <button className="btn sm ghost" onClick={onClose} aria-label="Close"><Icon name="close" size={13} /></button>
       </div>
       {entries.length === 0 && <div className="muted" style={{ padding: "4px 9px", fontSize: 11 }}>no tags yet — name one below</div>}
       {entries.map(([id, g]) => (

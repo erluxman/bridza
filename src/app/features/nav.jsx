@@ -8,6 +8,19 @@ import { base } from "../lib/format.js";
 import { Hamburger, Modal, Field, Expandable } from "../ui.jsx";
 import { SettingsModal } from "./settings.jsx";
 import Logo from "../../components/Logo.tsx";
+import { Icon, GlassIcon } from "../icons.jsx";
+
+// A nav row's icon: a glass tile in the Cleaner look (frosted white at rest,
+// coloured when selected), a plain line icon in Classic.
+const PIPE_TONES = [["pink", "oct"], ["green", "shield"], ["orange", "hex"], ["blue", "squircle"], ["teal", "circle"], ["magenta", "oct"], ["violet", "shield"]];
+function NavIcon({ name, tone, shape, on }) {
+  return (
+    <>
+      <GlassIcon className="only-cleaner" name={name} tone={tone} shape={shape} size={28} mono={!on} />
+      <Icon className="only-classic" name={name} size={15} />
+    </>
+  );
+}
 
 export function Sidebar({ proj, running, runningTasks, active, activeTask, onPipe, onNewPipe, onClose, onPick, recents, onOpen, onOpenTask, onCollapse, inboxCount, inboxActive, onInbox, planActive, onPlan, dir, onChange, flash, pulseKey = 0 }) {
   const [menu, setMenu] = useState(false);
@@ -47,31 +60,31 @@ export function Sidebar({ proj, running, runningTasks, active, activeTask, onPip
         <div className="spread">
           {/* keyed so a new pulseKey remounts the node and restarts the CSS animation */}
           <div key={pulseKey} className={"brand" + (pulseKey ? " pulse" : "")}><Logo size={18} /></div>
-          <button className="btn ghost sm" title="Collapse" onClick={onCollapse}>‹</button>
+          <button className="btn ghost sm" title="Collapse" aria-label="Collapse" onClick={onCollapse}><Icon name="chevron-left" size={15} /></button>
         </div>
         <div className="proj-switch">
           <button className="btn proj-btn" onClick={() => setMenu((m) => !m)}>
-            <span>{proj.business.name || base(proj.repo)}</span><span className="muted">▾</span>
+            <span>{proj.business.name || base(proj.repo)}</span><Icon name="chevron-down" size={14} className="muted" />
           </button>
           {menu && (
             <div className="proj-menu" onMouseLeave={() => setMenu(false)}>
               <div className="path" style={{ padding: "4px 9px" }}>{proj.repo}</div>
-              <button className="item" onClick={() => { setMenu(false); onPick(); }}>＋ Open another project…</button>
+              <button className="item" onClick={() => { setMenu(false); onPick(); }}><Icon name="folder" size={13} /> Open another project…</button>
               {/* proj.repo is the RESOLVED path (macOS: /tmp → /private/tmp) — compare both forms */}
               {recents.filter((d) => d !== proj.repo && "/private" + d !== proj.repo && d !== "/private" + proj.repo).map((d) => (
                 <button className="item" key={d} onClick={() => { setMenu(false); onOpen(d); }}>{base(d)} <span className="path">{d}</span></button>
               ))}
-              <button className="item" onClick={() => { setMenu(false); onClose(); }}>✕ Close project</button>
+              <button className="item" onClick={() => { setMenu(false); onClose(); }}><Icon name="logout" size={13} /> Close project</button>
             </div>
           )}
         </div>
       </div>
       <div className="side-scroll">
         <button className={"pipe" + (inboxActive ? " on" : "")} onClick={onInbox} style={{ marginBottom: 4 }}>
-          📥 Inbox {inboxCount > 0 && <span className="n">{inboxCount}</span>}
+          <NavIcon name="inbox" tone="blue" shape="squircle" on={inboxActive} /> Inbox {inboxCount > 0 && <span className="n">{inboxCount}</span>}
         </button>
         <button className={"pipe" + (planActive ? " on" : "")} onClick={onPlan} style={{ marginBottom: 4 }}>
-          🗺 Plan
+          <NavIcon name="plan" tone="teal" shape="hex" on={planActive} /> Plan
         </button>
         {liveTasks.length > 0 && (
           <div className="running-tasks" style={{ margin: "2px 0 10px", borderLeftColor: "var(--accent)" }}>
@@ -86,16 +99,17 @@ export function Sidebar({ proj, running, runningTasks, active, activeTask, onPip
           </div>
         )}
         <div className="side-label">Pipelines</div>
-        {proj.pipelines.filter((p) => !p.archived).map((p) => {
+        {proj.pipelines.filter((p) => !p.archived).map((p, i) => {
+          const [tone, shape] = PIPE_TONES[i % PIPE_TONES.length];
           const nLive = (p.tasks || []).filter((t) => runningTasks.has(p.id + "/" + t.id)).length;
           return (
             <button key={p.id} className={"pipe" + (p.id === active ? " on" : "")} onClick={() => onPipe(p.id)} onContextMenu={(e) => openCtx(e, p)}>
-              <span className="dot" /> {p.label} <span className="n">{p.tasks.length}</span>
-              {nLive > 0 && <span className="run-badge" title={`${nLive} running`}>🔄 {nLive}</span>}
+              <span className="dot" /><NavIcon name="pipeline" tone={tone} shape={shape} on={p.id === active} /> {p.label} <span className="n">{p.tasks.length}</span>
+              {nLive > 0 && <span className="run-badge" title={`${nLive} running`}><Icon name="refresh" size={11} /> {nLive}</span>}
             </button>
           );
         })}
-        <button className="pipe" onClick={onNewPipe} style={{ color: "var(--txt-3)" }}>＋ New pipeline</button>
+        <button className="pipe" onClick={onNewPipe} style={{ color: "var(--txt-3)" }}><Icon name="plus" size={15} /> New pipeline</button>
         {(() => {
           // archived pipelines: data kept, list hidden — one toggle away
           const arch = proj.pipelines.filter((p) => p.archived);
@@ -103,7 +117,7 @@ export function Sidebar({ proj, running, runningTasks, active, activeTask, onPip
           return (
             <>
               <button className="pipe arch-tog" onClick={() => setShowArch((s) => !s)} title="Archived pipelines — all data is kept, just hidden">
-                {showArch ? "▾" : "▸"} 📦 Archived <span className="n">{arch.length}</span>
+                <Icon name={showArch ? "chevron-down" : "chevron-right"} size={13} /> <Icon name="archive" size={14} /> Archived <span className="n">{arch.length}</span>
               </button>
               {showArch && arch.map((p) => (
                 <button key={p.id} className={"pipe archived" + (p.id === active ? " on" : "")} onClick={() => onPipe(p.id)} onContextMenu={(e) => openCtx(e, p)}>
@@ -118,13 +132,13 @@ export function Sidebar({ proj, running, runningTasks, active, activeTask, onPip
         <>
           <div className="ctx-backdrop" onClick={() => setCtx(null)} onContextMenu={(e) => { e.preventDefault(); setCtx(null); }} />
           <div className="proj-menu ctx-menu" style={{ left: ctx.x, top: ctx.y }}>
-            <button className="item" onClick={doArchive}>{ctx.archived ? "⇱ Unarchive" : "📦 Archive"} <span className="path">data kept</span></button>
-            <button className="item danger" onClick={doDelete}>🗑 Delete <span className="path">git history kept</span></button>
+            <button className="item" onClick={doArchive}>{ctx.archived ? <><Icon name="unarchive" size={13} /> Unarchive</> : <><Icon name="archive" size={13} /> Archive</>} <span className="path">data kept</span></button>
+            <button className="item danger" onClick={doDelete}><Icon name="trash" size={13} /> Delete <span className="path">git history kept</span></button>
           </div>
         </>
       )}
       <div className="side-footer">
-        <button className="pipe" onClick={() => setSettingsOpen(true)}>⚙ Settings</button>
+        <button className="pipe" onClick={() => setSettingsOpen(true)}><NavIcon name="settings" tone="violet" shape="circle" on={settingsOpen} /> Settings</button>
       </div>
       {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
     </div>
@@ -177,7 +191,7 @@ export function Inbox({ dir, proj, onChange, onOpenTask, flash, collapsed, onExp
                   <div className="muted" style={{ fontSize: 11, marginTop: 3 }}>{it.time ? new Date(it.time).toLocaleString() : ""}</div>
                 </div>
                 <PromoteMenu pipelines={proj.pipelines} onPromote={(pid, flowId) => setPromo({ item: it, pid, flowId })} />
-                <button className="btn ghost sm" onClick={() => discard(it.id)} title="Discard">🗑</button>
+                <button className="btn ghost sm" onClick={() => discard(it.id)} title="Discard" aria-label="Discard"><Icon name="trash" size={14} /></button>
               </div>
             ))}
           </div>

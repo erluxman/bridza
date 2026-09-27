@@ -89,8 +89,8 @@ describe("the entry point a non-technical person will find", () => {
   it("is a floating bubble, and NOT a button in the audit-view switcher", () => {
     mount();
     expect(bubble()).toBeTruthy();
-    const seg = [...host.querySelectorAll(".topbar .seg button")].map((b) => b.textContent);
-    expect(seg).toEqual(["Stages", "Inspector", "Canvas", "⌨ Terminal"]);
+    const seg = [...host.querySelectorAll(".topbar .seg button")].map((b) => b.textContent.trim());
+    expect(seg).toEqual(["Stages", "Inspector", "Canvas", "Terminal"]);
     expect(seg).not.toContain("Chat");
   });
 

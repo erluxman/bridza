@@ -81,7 +81,7 @@ describe("the picker's colour input and ⚙ dialog", () => {
   it("⚙ opens a dialog listing every registry tag, and recolours from it", () => {
     mountMenu();
     expect(q(".modal-bg")).toBeNull();
-    click([...host.querySelectorAll(".tag-menu .btn")].find((b) => b.textContent === "⚙"));
+    click([...host.querySelectorAll(".tag-menu .btn")].find((b) => b.getAttribute("aria-label") === "Manage tag colours"));
 
     // portalled out of the menu — a modal inside a z-indexed menu is trapped
     const modal = q(".modal-bg");
@@ -97,7 +97,7 @@ describe("the picker's colour input and ⚙ dialog", () => {
   it("the ⚙ dialog's recolour reaches the handler it was given", () => {
     const picked = [];
     mountMenu({ onRecolor: (id, c) => picked.push([id, c]) });
-    click([...host.querySelectorAll(".tag-menu .btn")].find((b) => b.textContent === "⚙"));
+    click([...host.querySelectorAll(".tag-menu .btn")].find((b) => b.getAttribute("aria-label") === "Manage tag colours"));
     const row = qq(".tag-manage-row")[1];
     click([...row.querySelectorAll(".tag-swatch")].find((b) => b.title === VIOLET));
     expect(picked).toEqual([["regression", VIOLET]]);
@@ -201,7 +201,7 @@ describe("the plan board panel", () => {
     expect(panel).toBeTruthy();
     expect([...panel.querySelectorAll(".tag-chips .tag")].map((c) => c.textContent)).toEqual(["billing"]);
 
-    click([...panel.querySelectorAll(".btn")].find((b) => b.textContent.startsWith("🏷")));
+    click([...panel.querySelectorAll(".btn")].find((b) => b.getAttribute("aria-label") === "Tags"));
     const menu = panel.querySelector(".tag-menu");
     expect(menu).toBeTruthy();
     // the registry is per-pipeline and the board spans all of them: this task's
@@ -213,7 +213,7 @@ describe("the plan board panel", () => {
     await mountPlan();
     selectNode(0);
     const panel = q(".plan-panel");
-    click([...panel.querySelectorAll(".btn")].find((b) => b.textContent.startsWith("🏷")));
+    click([...panel.querySelectorAll(".btn")].find((b) => b.getAttribute("aria-label") === "Tags"));
     const regression = [...panel.querySelectorAll(".tag-menu .item")].find((b) => b.textContent.startsWith("regression"));
     await act(async () => { regression.click(); });
     expect(api.setTaskTags).toHaveBeenCalledWith("/repo", { pipeline: "eng", task: "t1", tags: ["billing", "regression"] });

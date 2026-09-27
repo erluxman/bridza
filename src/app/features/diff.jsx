@@ -4,6 +4,7 @@
 import React, { useState, useEffect } from "react";
 import * as api from "../api/client.js";
 import { buildFileTree } from "../../../core/domain.js";
+import { Icon } from "../icons.jsx";
 
 // #1 — minimal output-file editor: edit the text and commit the change as either
 // an amend of the branch tip or a fresh commit. Layout mirrors a lightweight code
@@ -156,13 +157,13 @@ export function DiffView({ dir, commit, commits = [], onCommit, branch, working,
                 const r = await api.getFile(dir, pipeline, task, file.path);
                 if (!r.ok) return flash && flash(r.error || "couldn't open file");
                 setEditing({ path: file.path, content: r.content, orig: r.content });
-              }}>✎ Edit</button>
+              }}><Icon name="edit" size={13} /> Edit</button>
             )}
             <div className="seg">
               <button className={mode === "unified" ? "on" : ""} onClick={() => setMode("unified")}>Unified</button>
               <button className={mode === "split" ? "on" : ""} onClick={() => setMode("split")}>Split</button>
             </div>
-            <button className="btn ghost sm" onClick={onClose}>✕</button>
+            <button className="btn ghost sm" onClick={onClose} aria-label="Close"><Icon name="close" size={14} /></button>
           </div>
         </div>
         {working && data && data.conflicts && data.conflicts.length > 0 && (
