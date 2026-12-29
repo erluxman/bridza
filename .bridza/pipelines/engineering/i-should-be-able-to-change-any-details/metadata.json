@@ -18,5 +18,19 @@
   "routing": {},
   "status": "in-progress",
   "finalized": false,
-  "tracking": {}
+  "tracking": {
+    "repro": {
+      "status": "running",
+      "seconds": 0,
+      "runs": [
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: I should be able to change any details from titles to description",
+          "startedAt": "2026-09-19T16:52:01.268Z",
+          "status": "running"
+        }
+      ]
+    }
+  }
 }
