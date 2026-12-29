@@ -1073,10 +1073,11 @@ export const CLI_TOOLS = [
     stream: "json", // --format json: one JSON event per line, parsed for text + sessionID
     sessionIdSource: "stream", // opencode mints the id; captured from its JSON events
     // opencode has no system-prompt flag — fold it into the message.
-    // --dangerously-skip-permissions: unattended runs (the Automate flow) must not
-    // block on tool-approval prompts. This is Bridza's own subprocess, by design.
+    // --auto: unattended runs (the Automate flow) must not block on tool-approval
+    // prompts. This is Bridza's own subprocess, by design. (opencode v2 dropped
+    // --dangerously-skip-permissions; passing it prints help and exits 1.)
     args: ({ prompt, system, model, session }) => [
-      "run", "--format", "json", "--dangerously-skip-permissions",
+      "run", "--format", "json", "--auto",
       ...(session && session.mode === "resume" && session.id ? ["--session", session.id] : []),
       ...(model ? ["-m", model] : []),
       (system ? "System instructions:\n" + system + "\n\n" : "") + prompt,

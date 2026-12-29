@@ -187,6 +187,9 @@ describe("CLI_TOOLS — session reuse flags", () => {
     expect(oc.args({ prompt: "p", session: { id: "s1", mode: "resume" } })).toEqual(expect.arrayContaining(["--session", "s1"]));
     expect(oc.args({ prompt: "p", session: { id: "s1", mode: "start" } })).not.toContain("--session");
     expect(oc.args({ prompt: "p" })).not.toContain("--session");
+    // v2 CLI rejects unknown flags (help + exit 1) — only --auto is valid
+    expect(oc.args({ prompt: "p" })).toContain("--auto");
+    expect(oc.args({ prompt: "p" })).not.toContain("--dangerously-skip-permissions");
   });
   it("codex: `exec resume <id>` when resuming, plain `exec` otherwise", () => {
     const cx = tool("codex");
