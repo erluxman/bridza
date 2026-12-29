@@ -15,7 +15,12 @@
     "fb-prioritize",
     "fb-roadmap"
   ],
-  "routing": {},
+  "routing": {
+    "fb-prioritize": {
+      "tool": "opencode",
+      "model": ""
+    }
+  },
   "status": "in-progress",
   "finalized": false,
   "tracking": {
@@ -37,6 +42,19 @@
           "sessionId": "ses_f455dddfeffepba8qVP86u3tFN",
           "error": null,
           "log": "$ opencode run --format json --dangerously-skip-permissions \"System instructions:\\nYou are a product researcher. Synthesize the feedback named in the task intent (tickets, reviews, interviews) into themes with frequency…\"\n· model: TOOL DEFAULT (no --model/-m flag — opencode's own config decides)\n· step · 14506 tokens\n· step · 17104 tokens\n· step · 18476 tokens\nNo tickets, reviews, or interviews exist in the task input — the entire intent is a placeholder test string. I'll write an honest themes.md to the stage outputs dir rather than fabricate feedback.\n· step · 19847 tokens\nWrote `fb-synthesize/outputs/themes.md`. The task input contained only a placeholder (\"This is a test idea…\"), with no tickets, reviews, or interviews attached, so I documented the empty synthesis as a successful pipeline smoke test rather than inventing feedback. Re-run with a real task to get actual themes.\n· step · 19936 tokens"
+        }
+      ]
+    },
+    "fb-prioritize": {
+      "status": "running",
+      "seconds": 0,
+      "runs": [
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: This is a test idea. I am just threading it to test.\n\nFit check — this task was filed under the \"Feedback → Roadmap\" flow. The earlier stages' outputs (research, requirements, design…) are in the worktree — read them, then judge whether this really is a single \"Feedback → Roadmap\" task. The pipeline's other flows: \"Product Spec & Planning\" (Ideation & Concept → User Research & Requirements → UX Design & Mockups → System Design & Architecture → Task Breakdown & Milestones → Product Specification Document). If it belongs in a different flow (e.g. it's a multi-task feature that must be broken down, not implemented in one go), STOP: write flow-fit.md naming the right flow and why — the earlier stages' work stays on this branch — and do NO implementation. If it fits, proceed normally.",
+          "startedAt": "2026-09-23T15:02:17.232Z",
+          "status": "running"
         }
       ]
     }
