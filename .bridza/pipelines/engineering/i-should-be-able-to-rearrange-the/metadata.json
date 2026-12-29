@@ -16,5 +16,19 @@
   "routing": {},
   "status": "in-progress",
   "finalized": false,
-  "tracking": {}
+  "tracking": {
+    "dissect": {
+      "status": "running",
+      "seconds": 0,
+      "runs": [
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: I should be able to rearrange the various columns in the Kanban…\n\nI should be able to rearrange the various columns in the Kanban view of every pipeline I should be able to just drag the title and drop it in the right place and also there should be an archive button for every issue and once I archive that it will not be in completed but it will be in archived but that should be manual process\n\nMerge readiness — this task's change will be merged into the branch \"main\" (on finalize Bridza merges this task's branch into it). Make the change READY TO BE MERGED into \"main\": review the task's branch against that branch (`git diff main...HEAD`, `git merge-tree`), resolve or flag conflicts with it, make sure outputs and docs name \"main\" (not \"main\") where a landing branch matters, and state plainly in your review output whether the merge into \"main\" will be clean. A delivered task must be merge-ready into \"main\", not just done.",
+          "startedAt": "2026-09-19T05:11:10.152Z",
+          "status": "running"
+        }
+      ]
+    }
+  }
 }
