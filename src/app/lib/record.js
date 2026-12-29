@@ -19,7 +19,8 @@ function resultCommit(run, stageId, timeline) {
     const i = timeline.findIndex((c) => c.sha === run.promptCommit);
     return i > 0 ? timeline[i - 1].sha : null;
   }
-  const c = timeline.find((x) => x.stage === stageId && (x.kind === "done" || x.kind === "failed"));
+  const c = timeline.find((x) => x.stage === stageId && (x.kind === "done" || x.kind === "failed"))
+    || (timeline.length === 1 && !timeline[0].stage ? timeline[0] : null);   // lean branch: ONE commit carries every stage
   return c ? c.sha : null;
 }
 

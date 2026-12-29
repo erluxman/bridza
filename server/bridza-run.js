@@ -13,6 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { commitMessageFromV1 } from "../core/task-record.js";
 import { DATA_DIR, taskBranchName, rel, safeRef, taskDirName, parseTaskDir, CLI_TOOLS, STARTER_PIPELINES, pipelineFlows, gateSatisfied } from "../core/domain.js";
 
 export { DATA_DIR, taskBranchName };
@@ -41,8 +42,14 @@ export function branchExists(root, name) {
 export function currentBranch(root) {
   try { return git(root, ["branch", "--show-current"]).trim(); } catch (e) { return ""; }
 }
+// Bridza's own local-only files (.bridza/.cache — the ticking clock — and the
+// .gitignore that hides it) never count as the user's dirt: on a repo where
+// .bridza isn't committed on main yet they'd otherwise block every finalize.
 export function isClean(root) {
-  try { return git(root, ["status", "--porcelain"]).trim() === ""; } catch (e) { return false; }
+  try {
+    return git(root, ["status", "--porcelain", "-uall"]).split("\n")
+      .filter((l) => l.trim() && !/^\?\? (")?\.bridza\/(\.cache\/|\.gitignore)/.test(l)).length === 0;
+  } catch (e) { return false; }
 }
 // Files with unmerged (conflicted) index entries — the mark of a merge that hit
 // a conflict. Works for real merges (MERGE_HEAD present) and `--squash` merges
@@ -295,9 +302,7 @@ export function openWorktree(root, pipeline, task, { workingDir = "." } = {}) {
     const meta = readTaskMeta(wt.worktree, pipeline, task);
     const rp = rel.task(pipeline, taskDirOn(wt.worktree, pipeline, task)) + "/README.md";
     fs.writeFileSync(path.join(wt.worktree, rp), renderTaskReadme(meta));
-    git(wt.worktree, ["add", "--", rp]);
-    if (git(wt.worktree, ["diff", "--cached", "--name-only"]).trim())
-      git(wt.worktree, ["-c", "user.name=bridza", "-c", "user.email=bridza@local", "commit", "-m", `bridza: refresh ${safeRef(pipeline)}/${safeRef(task)} README`]);
+    commitWorktree(wt.worktree, pipeline, task);
   } catch (e) { /* best-effort */ }
   // open the worktree AND surface the README dashboard in a tab, so the data is
   // visible even if the editor's file tree hasn't refreshed.
@@ -414,12 +419,26 @@ function renderTaskReadme(meta) {
   return L.join("\n");
 }
 
-function commitWorktree(wt, message) {
-  git(wt, ["add", "-A"]);
-  const staged = git(wt, ["diff", "--cached", "--name-only"]).trim();
+// The task branch is ONE commit, always: the first action creates it, every
+// later action amends it. Subject = the task title; body = the running summary
+// (lead paragraph, "Done so far" per stage, status, Bridza-Task trailer),
+// regenerated from the task metadata on every amend. `git show -s` on the
+// branch tells the whole story; `git log` is one line.
+// ponytail: message comes from v1 metadata via commitMessageFromV1 until the
+// runner writes task.json itself (slice 3).
+function commitWorktree(W, pipeline, task) {
+  git(W, ["add", "-A"]);
+  const staged = git(W, ["diff", "--cached", "--name-only"]).trim();
   if (!staged) return { committed: false, files: [] };
-  git(wt, ["-c", "user.name=bridza", "-c", "user.email=bridza@local", "commit", "-m", message]);
-  return { committed: true, sha: git(wt, ["rev-parse", "HEAD"]).trim(), files: staged.split("\n") };
+  const meta = readTaskMeta(W, pipeline, task);
+  let ctx = "";
+  try { ctx = fs.readFileSync(path.join(W, rel.taskContext(pipeline, taskDirOn(W, pipeline, task))), "utf8"); } catch (e) { /* no context yet */ }
+  const msg = commitMessageFromV1(meta, ctx, safeRef(task));
+  const target = meta.target || baseBranchName(W);
+  let ahead = 0;
+  try { ahead = branchExists(W, target) ? parseInt(git(W, ["rev-list", "--count", target + "..HEAD"]).trim(), 10) || 0 : 0; } catch (e) { ahead = 0; }
+  git(W, ["-c", "user.name=bridza", "-c", "user.email=bridza@local", "commit", ...(ahead ? ["--amend"] : []), "-m", msg]);
+  return { committed: true, amended: ahead > 0, sha: git(W, ["rev-parse", "HEAD"]).trim(), files: staged.split("\n") };
 }
 
 // ── single-file editor (read + save one output file) ─────────────────────────
@@ -449,7 +468,7 @@ export function readTaskFile(root, { pipeline, task, path: relPath }) {
   } catch (e) { return { ok: false, error: firstLine(e) }; }
 }
 
-export function saveTaskFile(root, { pipeline, task, path: relPath, content, amend, message }) {
+export function saveTaskFile(root, { pipeline, task, path: relPath, content }) {
   const wt = ensureTaskWorktree(root, pipeline, task);
   if (!wt.ok) return { ok: false, error: wt.error };
   const W = wt.worktree;
@@ -462,10 +481,8 @@ export function saveTaskFile(root, { pipeline, task, path: relPath, content, ame
     // no actual change → no-op (never create an empty commit or a pointless amend)
     if (!git(W, ["diff", "--cached", "--name-only"]).trim())
       return { ok: true, committed: false, unchanged: true, branch: wt.branch };
-    const author = ["-c", "user.name=bridza", "-c", "user.email=bridza@local"];
-    if (amend) git(W, [...author, "commit", "--amend", "--no-edit"]);
-    else git(W, [...author, "commit", "-m", String(message || "").trim() || ("bridza: edit " + relPath)]);
-    return { ok: true, committed: true, amended: !!amend, sha: git(W, ["rev-parse", "HEAD"]).trim(), branch: wt.branch };
+    const c = commitWorktree(W, pipeline, task);   // ponytail: `amend`/`message` ignored — the branch is one commit
+    return { ok: true, committed: true, amended: c.amended, sha: c.sha, branch: wt.branch };
   } catch (e) { return { ok: false, error: firstLine(e) }; }
 }
 
@@ -841,17 +858,7 @@ export function runStage(root, body, emit) {
         Object.assign(r, { finishedAt: nowISO(), exit, status, files, sessionId, error: error || null, log: outTail.trim() || null });
         writeTaskMeta(W, pipeline, task, meta);
         try { fs.writeFileSync(path.join(W, rel.task(pipeline, td), "README.md"), renderTaskReadme(meta)); } catch (e) { /* readme is best-effort */ }
-        const rLines = [
-          `bridza(${safeRef(pipeline)}/${safeRef(task)}/${sid}): ${status} · ${toolId} · exit ${exit}`
-            + (files.length ? ` · ${files.length} file${files.length === 1 ? "" : "s"}` : ""),
-          "", `Stage: ${stageName || sid}`, `Tool: ${toolId}${model ? " · " + model : ""}`,
-        ];
-        if (taskTitle) rLines.splice(3, 0, `Task: ${taskTitle}`);
-        if (sessionId) rLines.push(`opencode-session: ${sessionId}`);
-        if (prompt && prompt.trim()) rLines.push("", "Prompt:", prompt.trim().slice(0, 2000));
-        rLines.push("", files.length ? `Files (${files.length}): ${files.slice(0, 12).join(", ")}${files.length > 12 ? ", …" : ""}` : "No file changes");
-        if (error) rLines.push("", "Error: " + error);
-        const c = commitWorktree(W, rLines.join("\n"));
+        const c = commitWorktree(W, pipeline, task);
         // record the stage's commit on the run record (needs a second metadata
         // write + amend so the sha lives inside the commit it names — skip the
         // amend dance; the UI resolves diffs from the timeline instead)
@@ -1070,11 +1077,22 @@ export function reopenStage(root, pipeline, task, stage) {
   const target = lastValidCommitBefore(W, order, sid);
   if (!target) return { ok: false, error: "no valid commit to roll back to" };
   const head = git(W, ["rev-parse", "HEAD"]).trim();
+  // legacy branches still carry one commit per stage — drop those outright
   const removed = head === target ? 0 : parseInt(git(W, ["rev-list", "--count", target + ".." + head]).trim(), 10) || 0;
   if (removed) git(W, ["reset", "--hard", target]);
   const reset = order.slice(order.indexOf(sid));
+  // one-commit branch: reopening = the stage (and every later one) loses its run
+  // records + stage folder; the amended commit records the rollback.
+  // ponytail: product-code edits those stages made stay in the tree — reverting
+  // them needs per-action code patches (.cache/patches, slice 3).
+  const m = readTaskMeta(W, pipeline, task);
+  const td = taskDirOn(W, pipeline, task);
+  for (const st of reset) { delete m.tracking[st]; fs.rmSync(path.join(W, rel.stage(pipeline, td, st)), { recursive: true, force: true }); }
+  m.status = "in-progress"; m.finalized = false;
+  writeTaskMeta(W, pipeline, task, m);
+  const c = commitWorktree(W, pipeline, task);
   clearTaskSessions(root, pipeline, task);   // discarded stages must not linger in a reused session
-  return { ok: true, branch: wt.branch, reset, removed, head: target };
+  return { ok: true, branch: wt.branch, reset, removed, head: c.sha || git(W, ["rev-parse", "HEAD"]).trim() };
 }
 
 // Change a task's stage FLOW (and/or its type and target branch) after creation.
@@ -1111,17 +1129,15 @@ export function retargetTask(root, pipeline, task, { flow, flowName, stages, typ
   }
   // re-read AFTER the reset (it restored the pre-stage metadata), then apply.
   const m = readTaskMeta(W, pipeline, task);
-  if (flowChanged) { m.flow = safeRef(flow); m.template = ""; m.stages = stages.map(safeRef); m.tracking = {}; m.status = "in-progress"; m.finalized = false; clearTaskSessions(root, pipeline, task); }
+  if (flowChanged) {
+    // one-commit branch: "progress discarded" = the old stages' folders leave the tree
+    for (const old of stageOrderOf(m)) if (!stages.includes(old)) fs.rmSync(path.join(W, rel.stage(pipeline, taskDirOn(W, pipeline, task), old)), { recursive: true, force: true });
+    m.flow = safeRef(flow); m.template = ""; m.stages = stages.map(safeRef); m.tracking = {}; m.status = "in-progress"; m.finalized = false; clearTaskSessions(root, pipeline, task);
+  }
   if (type != null) m.type = String(type);
   if (target != null) m.target = String(target).trim();
   writeTaskMeta(W, pipeline, task, m);
-  const tag = safeRef(pipeline) + "/" + safeRef(task);
-  const msg = flowChanged
-    ? `bridza: retarget ${tag} → flow "${flowName || flow}" (progress discarded${removed ? `, ${removed} stage commit${removed === 1 ? "" : "s"} dropped` : ""})`
-    : (target != null && type != null)
-      ? `bridza: set target "${m.target}" + type "${type}" on ${tag}`
-      : target != null ? `bridza: retarget ${tag} → ${m.target}` : `bridza: set type "${type}" on ${tag}`;
-  const c = commitWorktree(W, msg);
+  const c = commitWorktree(W, pipeline, task);
   return { ok: true, branch: wt.branch, flow: m.flow, type: m.type, target: m.target, stages: m.stages, removed, committed: c.committed };
 }
 
@@ -1137,7 +1153,7 @@ export function setTaskReuse(root, pipeline, task, on) {
   m.reuseSession = !!on;
   writeTaskMeta(W, pipeline, task, m);
   if (!on) clearTaskSessions(root, pipeline, task);
-  const c = commitWorktree(W, `bridza: ${on ? "enable" : "disable"} LLM session reuse on ${safeRef(pipeline)}/${safeRef(task)}`);
+  const c = commitWorktree(W, pipeline, task);
   return { ok: true, reuseSession: !!on, committed: c.committed };
 }
 
@@ -1168,7 +1184,7 @@ export function setStageRouting(root, pipeline, task, stage, { tool, model } = {
   const entry = { tool: String(tool || ""), model: String(model || "").trim() };
   m.routing[sid] = entry;
   writeTaskMeta(W, pipeline, task, m);
-  const c = commitWorktree(W, `bridza: ${safeRef(pipeline)}/${safeRef(task)} · ${sid} runs on ${entry.tool || "the stage default"}${entry.model ? " · " + entry.model : ""}`);
+  const c = commitWorktree(W, pipeline, task);
   return { ok: true, routing: m.routing, committed: c.committed };
 }
 
@@ -1216,10 +1232,8 @@ export function finalizeTask(root, pipeline, task, { style = "squash", into, res
   const twt = taskWorktree(root, pipeline, task);
   try {
     if (fs.existsSync(path.join(twt, ".git")) && git(twt, ["status", "--porcelain"]).trim()) {
-      git(twt, ["add", "-A"]);                                          // stage (incl. new files) so the message diff is complete
-      const msg = aiCommitMessage(twt) || "bridza: commit pending changes before finalize";
-      git(twt, [...ident, "commit", "-m", msg]);
-      autocommit = { committed: true, message: msg };
+      const c = commitWorktree(twt, pipeline, task);                    // folded into the branch's one commit
+      autocommit = { committed: c.committed, amended: c.amended, message: git(twt, ["log", "-1", "--format=%s"]).trim() };
     }
   } catch (e) { /* if autocommit fails, still try to merge what's committed */ }
 
@@ -1271,7 +1285,10 @@ export function finalizeTask(root, pipeline, task, { style = "squash", into, res
     let title = "", refNum = null;
     try { const m = JSON.parse(git(root, ["show", branch + ":" + rel.taskMeta(pipeline, taskDirAt(root, branch, pipeline, task))])); if (m.title && m.title !== safeRef(task)) title = m.title; } catch (e) { /* no metadata */ }
     try { refNum = (JSON.parse(fs.readFileSync(path.join(root, DATA_DIR, "refs.json"), "utf8")).refs || {})[key] || null; } catch (e) { /* no refs yet */ }
-    const msg = [
+    // the branch is normally target + ONE commit whose message already tells
+    // the story (title + running summary) — land it verbatim
+    const ahead = parseInt(git(root, ["rev-list", "--count", target + ".." + branch]).trim(), 10) || 0;
+    const msg = ahead === 1 ? git(root, ["log", "-1", "--format=%B", branch]).trim() : [
       `bridza: finalize ${key}${refNum ? ` · #${refNum}` : ""}${title ? ` "${title.slice(0, 50)}"` : ""} → ${target}`,
       "",
       `Merges task branch ${branch} into ${target} (${style}).`,

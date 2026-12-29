@@ -218,8 +218,8 @@ describe("criticalPath — CPM over AND/OR gates", () => {
   });
 });
 
-describe("reopenStage — hard rollback: commits after the stage are removed", () => {
-  it("resets HEAD to the last valid commit; the stage and later commits (and their files) are gone", async () => {
+describe("reopenStage — rollback on the one-commit branch", () => {
+  it("drops the stage's (and later stages') run records + folders; the branch stays ONE commit", async () => {
     const wtBase = fs.mkdtempSync(path.join(os.tmpdir(), "bridza-plan-wt-"));
     dirs.push(wtBase);
     process.env.BRIDZA_WORKTREE_DIR = wtBase;
@@ -232,27 +232,27 @@ describe("reopenStage — hard rollback: commits after the stage are removed", (
         expect(end.status).toBe("done");
       }
       const B = "bridza/dev/t1";
-      expect(git(root, ["log", "--format=%s", "main.." + B]).trim().split("\n")).toHaveLength(2);   // one commit per stage
-      const forkPoint = git(root, ["rev-parse", "main"]).trim();
+      expect(git(root, ["log", "--format=%s", "main.." + B]).trim().split("\n")).toEqual(["T1"]);   // ONE commit, title subject
 
-      // going back to spec removes BOTH stage commits; HEAD = the last valid commit
+      // going back to spec clears BOTH stages' records + folders; still one commit
       const r = reopenStage(root, "dev", "t1", "spec");
       expect(r.ok).toBe(true);
       expect(r.reset).toEqual(["spec", "build"]);
-      expect(r.removed).toBe(2);
-      expect(r.head).toBe(forkPoint);
-      expect(git(root, ["rev-parse", B]).trim()).toBe(forkPoint);
+      expect(r.removed).toBe(0);
+      expect(r.head).toBe(git(root, ["rev-parse", B]).trim());
+      expect(git(root, ["log", "--format=%s", "main.." + B]).trim().split("\n")).toEqual(["T1"]);
       const meta = readTaskMeta(root, "dev", "t1");
-      expect(meta.tracking.spec).toBeUndefined();                                     // rolled back with the commit
+      expect(meta.tracking.spec).toBeUndefined();
       expect(meta.finalized).toBeFalsy();
-      expect(git(root, ["ls-tree", "-r", "--name-only", B])).not.toContain("out.txt");   // files rolled back too
+      expect(git(root, ["ls-tree", "-r", "--name-only", B])).not.toContain("/spec/");    // stage folders gone
+      expect(git(root, ["log", "-1", "--format=%b", B])).toContain("- nothing yet");       // the commit body says so
 
       // reopening only the LATER stage keeps the earlier one intact
       await runStage(root, { pipeline: "dev", task: "t1", stage: "spec", tool: "opencode", prompt: "again" }, () => {});
       await runStage(root, { pipeline: "dev", task: "t1", stage: "build", tool: "opencode", prompt: "again" }, () => {});
       const r2 = reopenStage(root, "dev", "t1", "build");
       expect(r2.reset).toEqual(["build"]);
-      expect(r2.removed).toBe(1);
+      expect(r2.removed).toBe(0);
       const meta2 = readTaskMeta(root, "dev", "t1");
       expect(meta2.tracking.spec.status).toBe("done");
       expect(meta2.tracking.build).toBeUndefined();

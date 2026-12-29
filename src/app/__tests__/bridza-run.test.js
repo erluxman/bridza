@@ -93,12 +93,13 @@ describe("runStage — one commit per stage", () => {
     expect(end).toMatchObject({ exit: 0, status: "done" });
     expect(end.files).toContain(`${rel.stageOutputs("marketing", "task-506", "research")}/brief.md`);
 
-    // ONE commit ahead of main, by the bridza author, prompt in the body
+    // ONE commit ahead of main, by the bridza author: subject = the task title
+    // (the bare id here — no title given), body = the running summary
     const subjects = git(root, ["log", "--format=%an%x1f%s", "main..bridza/marketing/task-506"]).trim().split("\n");
-    expect(subjects.map((l) => l.split("\x1f")[1])).toEqual([
-      "bridza(marketing/task-506/research): done · claude · exit 0 · 1 file",
-    ]);
+    expect(subjects.map((l) => l.split("\x1f")[1])).toEqual(["task-506"]);
     expect(subjects.every((l) => l.split("\x1f")[0] === "bridza")).toBe(true);
+    const body = git(root, ["log", "-1", "--format=%b", "bridza/marketing/task-506"]);
+    expect(body).toMatch(/Done so far\n- research: brief\.md \(claude, \d+s\)\n\nStatus: 1\/1 stages · in-progress\n\nBridza-Task: #/);
 
     // the user's checkout is untouched
     expect(currentBranch(root)).toBe("main");
@@ -135,8 +136,9 @@ describe("runStage — one commit per stage", () => {
     stub("echo two > b.txt");
     await run({});
     const tl = taskTimeline(root, "marketing", "task-506");
-    expect(tl.commits).toHaveLength(1);   // still ONE commit for the stage
-    expect(tl.commits[0].subject).toBe("bridza(marketing/task-506/research): done · claude · exit 0 · 2 files");
+    expect(tl.commits).toHaveLength(1);   // still ONE commit — amended, not appended
+    expect(tl.commits[0].subject).toBe("task-506");
+    expect(git(root, ["log", "-1", "--format=%b", "bridza/marketing/task-506"])).toMatch(/- research: .*\n- research: /);   // both runs in "Done so far"
     // the soft reset kept the first run's files AND both run records + prompts
     const tree = git(root, ["ls-tree", "-r", "--name-only", "bridza/marketing/task-506"]);
     expect(tree).toContain("a.txt");
@@ -159,7 +161,7 @@ describe("runStage — one commit per stage", () => {
     const { end: ok } = await run({});
     expect(ok.status).toBe("done");
     const subjects = git(root, ["log", "--format=%s", "main..bridza/marketing/task-506"]).trim().split("\n");
-    expect(subjects).toEqual(["bridza(marketing/task-506/research): done · claude · exit 0 · 1 file"]);
+    expect(subjects).toEqual(["task-506"]);
   });
 
   it("cmd.shell gates run in the worktree after the tool; their changes are committed", async () => {
@@ -279,7 +281,7 @@ describe("file editor — read + save", () => {
   const P = `${rel.stageOutputs("marketing", "task-506", "research")}/note.md`;
   const count = () => Number(git(root, ["rev-list", "--count", "bridza/marketing/task-506"]).trim());
 
-  it("reads a file, saves it as a NEW commit, then AMENDS the tip", async () => {
+  it("reads a file; every save amends the branch's one commit", async () => {
     stub(`echo hello > ${P}`);
     await run({});   // one done commit carrying note.md
     expect(readTaskFile(root, { pipeline: "marketing", task: "task-506", path: P })).toMatchObject({ ok: true, exists: true });
@@ -287,8 +289,8 @@ describe("file editor — read + save", () => {
 
     const before = count();
     const sv = saveTaskFile(root, { pipeline: "marketing", task: "task-506", path: P, content: "edited body\n", message: "edit note" });
-    expect(sv).toMatchObject({ ok: true, committed: true, amended: false });
-    expect(count()).toBe(before + 1);                 // NEW commit added
+    expect(sv).toMatchObject({ ok: true, committed: true, amended: true });
+    expect(count()).toBe(before);                     // still ONE commit
     expect(git(root, ["show", `bridza/marketing/task-506:${P}`])).toMatch(/edited body/);
 
     const at = count();
@@ -387,7 +389,9 @@ describe("finalize → merge into main", () => {
     expect(r.ok).toBe(true);
     expect(r.target).toBe("main");
     // main now carries the task's output, as a single squash commit
-    expect(git(root, ["log", "-1", "--format=%s", "main"]).trim()).toBe("bridza: finalize marketing/task-506 → main");
+    // main gets the branch's ONE commit verbatim: title subject + running-summary body
+    expect(git(root, ["log", "-1", "--format=%s", "main"]).trim()).toBe("task-506");
+    expect(git(root, ["log", "-1", "--format=%b", "main"])).toMatch(/Done so far\n- research: brief\.md/);
     expect(fs.existsSync(path.join(root, ".bridza", "pipelines", "marketing", "task-506", "research", "outputs", "brief.md"))).toBe(true);
     expect(currentBranch(root)).toBe("main");
   });
@@ -397,12 +401,22 @@ describe("finalize → merge into main", () => {
     await run({});                                            // creates the worktree + a commit
     const wt = taskWorktree(root, "marketing", "task-506");
     fs.writeFileSync(path.join(wt, "debug.txt"), "a hand edit while debugging\n");   // user's uncommitted work
-    stub("echo 'tweak: adjust debug output'");                // opencode message generator (stubbed)
     const r = finalizeTask(root, "marketing", "task-506", { style: "squash" });
     expect(r.ok).toBe(true);
-    expect(r.autocommit).toMatchObject({ committed: true });
-    expect(r.autocommit.message).toContain("tweak: adjust debug output");
+    expect(r.autocommit).toMatchObject({ committed: true, amended: true, message: "task-506" });   // folded into the one commit
     expect(fs.existsSync(path.join(root, "debug.txt"))).toBe(true);   // landed on main via the auto-commit + merge
+  });
+
+  it("Bridza's own local cache on main (.bridza/.cache/time.json, untracked) does NOT count as dirty", async () => {
+    stub("echo x > out.txt");
+    await run({});
+    fs.mkdirSync(path.join(root, ".bridza", ".cache"), { recursive: true });
+    fs.writeFileSync(path.join(root, ".bridza", ".cache", "time.json"), "{}\n");   // the ticking clock, never committed
+    fs.writeFileSync(path.join(root, ".bridza", ".gitignore"), ".cache/\n");
+    expect(git(root, ["status", "--porcelain"]).trim()).not.toBe("");             // git says dirty…
+    const r = finalizeTask(root, "marketing", "task-506");
+    expect(r.needsResolve).toBeUndefined();                                        // …finalize doesn't care
+    expect(r.ok).toBe(true);
   });
 
   it("a dirty main checkout returns needsResolve + a working diff (UI shows the dialog)", async () => {
@@ -442,7 +456,7 @@ describe("finalize → merge into main", () => {
     await run({});
     const r = finalizeTask(root, "marketing", "task-506", { style: "merge" });
     expect(r.ok).toBe(true);
-    expect(git(root, ["log", "-1", "--format=%s", "main"]).trim()).toBe("bridza: finalize marketing/task-506 → main");
+    expect(git(root, ["log", "-1", "--format=%s", "main"]).trim()).toBe("task-506");
     // the task branch's own commits are reachable from main (true merge, not squash)
     expect(git(root, ["branch", "--contains", taskBranchName("marketing", "task-506"), "--list", "main"]).trim()).toContain("main");
   });
@@ -597,7 +611,7 @@ describe("retargetTask — change a task's flow/type after creation", () => {
     await run({});                                             // one 'research' stage commit
     const r = retargetTask(root, "marketing", "task-506", { flow: "feature", flowName: "Feature", stages: ["spec", "build"] });
     expect(r.ok).toBe(true);
-    expect(r.removed).toBeGreaterThanOrEqual(1);              // research commit dropped
+    expect(git(root, ["ls-tree", "-r", "--name-only", "bridza/marketing/task-506"])).not.toContain("brief.md");   // research output dropped
     expect(r.flow).toBe("feature");
     expect(r.stages).toEqual(["spec", "build"]);
     const W = taskWorktree(root, "marketing", "task-506");
@@ -699,7 +713,7 @@ describe("target branch — where each task's work lands", () => {
     expect(r.ok).toBe(true);
     expect(r.target).toBe("release/1.x");
     const subject = git(root, ["log", "-1", "--format=%s", "release/1.x"]).trim();
-    expect(subject).toMatch(/^bridza: finalize marketing\/task-506 .*→ release\/1\.x$/);
+    expect(subject).toBe("the feature");                       // the branch's one commit lands verbatim
     const has = (ref, f) => { try { git(root, ["show", ref + ":" + f]); return true; } catch (e) { return false; } };
     expect(has("release/1.x", "feature.txt")).toBe(true);
     expect(has("main", "feature.txt")).toBe(false);           // the feature did NOT land on main

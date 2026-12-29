@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { DATA_DIR, rel, safeRef, shortTitle, taskSlug, taskDirName, parseTaskDir, pipelineFlows, flattenFlows, TAG_PALETTE } from "../core/domain.js";
 import { git, isGitRepo, branchExists, baseBranchName, ensureTaskBranch, taskBranchName, taskDirOn, taskDirAt, removeTaskWorktree, stopRuns, healTaskFlow, validRef } from "./bridza-run.js";
+import { TASK_FILE, toV1Meta, serialize, verifyReplay } from "../core/task-record.js";
 
 const BEMAIL = "bridza@local";
 const BIDENT = ["-c", "user.name=bridza", "-c", "user.email=" + BEMAIL];
@@ -450,11 +451,38 @@ export function assignRefs(root, keys) {
 
 // ── reads ───────────────────────────────────────────────────────────────────
 
+// ── v2 task record (task.json) ───────────────────────────────────────────────
+// The lean record: one file per task (see core/task-record.js). Read from the
+// task branch tip first (live), else the working tree. Null when the task is
+// still v1-only. `writeTaskRecord` enforces key order and refuses a record
+// whose timeline does not replay.
+export function readTaskRecord(root, pipeline, task) {
+  const branch = taskBranchName(pipeline, task);
+  const relPath = rel.task(pipeline, taskDirAt(root, branch, pipeline, task)) + "/" + TASK_FILE;
+  if (branchExists(root, branch)) {
+    try { const j = JSON.parse(git(root, ["show", branch + ":" + relPath])); if (j && j.timeline) { j._live = true; return j; } } catch (e) { /* not on branch */ }
+  }
+  const disk = readJSON(path.join(root, relPath));
+  return disk && disk.timeline ? disk : null;
+}
+export function writeTaskRecord(root, pipeline, task, rec) {
+  if (!verifyReplay(rec)) return { ok: false, error: "task.json does not replay: initial + patches ≠ final" };
+  const relPath = rel.task(pipeline, taskDirOn(root, pipeline, task)) + "/" + TASK_FILE;
+  const file = path.join(root, relPath);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, serialize(rec));
+  return { ok: true, path: relPath };
+}
+
 // A task's metadata: prefer the branch tip (live tracking written by runStage),
 // fall back to the working-tree stub (just created, no branch yet).
 export function readTaskMeta(root, pipeline, task) {
   const branch = taskBranchName(pipeline, task);
   const relPath = rel.taskMeta(pipeline, taskDirAt(root, branch, pipeline, task));
+  // v2 first: a task.json (branch tip, else working tree) is the record; the
+  // app still speaks v1, so project it. metadata.json is the fallback.
+  const v2 = readTaskRecord(root, pipeline, task);
+  if (v2) { const j = healTaskFlow(toV1Meta(v2), readJSON(path.join(root, relPath))); if (v2._live) j._live = true; return j; }
   if (branchExists(root, branch)) {
     try { const j = healTaskFlow(JSON.parse(git(root, ["show", branch + ":" + relPath])), readJSON(path.join(root, relPath))); j._live = true; return j; }
     catch (e) { /* branch exists but no metadata yet — fall through */ }
