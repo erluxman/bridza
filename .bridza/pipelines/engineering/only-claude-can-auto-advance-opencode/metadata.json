@@ -18,5 +18,33 @@
   "routing": {},
   "status": "in-progress",
   "finalized": false,
-  "tracking": {}
+  "tracking": {
+    "repro": {
+      "status": "running",
+      "seconds": 0,
+      "runs": [
+        {
+          "tool": "claude",
+          "model": null,
+          "prompt": "Task: Only claude can auto advance, opencode cannot auto advance for some reason.",
+          "startedAt": "2026-09-19T17:22:37.308Z",
+          "status": "running"
+        },
+        {
+          "tool": "claude",
+          "model": "opus",
+          "prompt": "Task: Only claude can auto advance, opencode cannot auto advance for some reason.\n\nWhen I am selecting claude code it is auto advancing but when I am selecting open code it is not auto advancing. At least that's what I have found. It's a pattern. Let's find out why it is.",
+          "startedAt": "2026-09-19T17:28:41.445Z",
+          "status": "running"
+        },
+        {
+          "tool": "claude",
+          "model": null,
+          "prompt": "Task: Only claude can auto advance, opencode cannot auto advance for some reason.\n\nWhen I am selecting claude code it is auto advancing but when I am selecting open code it is not auto advancing. At least that's what I have found. It's a pattern. Let's find out why it is.",
+          "startedAt": "2026-09-19T17:32:55.081Z",
+          "status": "running"
+        }
+      ]
+    }
+  }
 }
