@@ -23,5 +23,19 @@
   },
   "status": "in-progress",
   "finalized": false,
-  "tracking": {}
+  "tracking": {
+    "spec": {
+      "status": "running",
+      "seconds": 0,
+      "runs": [
+        {
+          "tool": "claude",
+          "model": null,
+          "prompt": "Task: Always fork from the reference branch that will finally be merged into if you are going to change the code or any…",
+          "startedAt": "2026-09-20T17:38:25.408Z",
+          "status": "running"
+        }
+      ]
+    }
+  }
 }
