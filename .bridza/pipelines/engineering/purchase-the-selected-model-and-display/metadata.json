@@ -18,5 +18,26 @@
   "routing": {},
   "status": "in-progress",
   "finalized": false,
-  "tracking": {}
+  "tracking": {
+    "repro": {
+      "status": "running",
+      "seconds": 0,
+      "runs": [
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: Persist the selected model and display it to the user for a step.\n\nWhen I select AI agent and a model for a certain step on a flow, it does not persist or it does not show the persistence to the UI. So it's confusing which model that particular step will use. It should persist, use that model when it's executing that step.\n But I should be able to select which model that step will take.\n\n\nTitle says, purchase but its \"persist\" .",
+          "startedAt": "2026-09-19T17:40:17.031Z",
+          "status": "running"
+        },
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: Persist the selected model and display it to the user for a step.\n\nWhen I press to merge to make it should try to merge with an AI agent rather than hard commands when the merge isnt simple with conventionall commands.  That way it will be easy to merge and more\n practical to merge based on the requirements and guidelines of merging. That way we will even be able to merge multiple commands into one using an AI hazard without having to go hardcoded objects.",
+          "startedAt": "2026-09-19T17:52:15.690Z",
+          "status": "running"
+        }
+      ]
+    }
+  }
 }
