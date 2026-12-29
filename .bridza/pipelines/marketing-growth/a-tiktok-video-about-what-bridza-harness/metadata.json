@@ -16,5 +16,26 @@
   "routing": {},
   "status": "in-progress",
   "finalized": false,
-  "tracking": {}
+  "tracking": {
+    "post-brief": {
+      "status": "running",
+      "seconds": 0,
+      "runs": [
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: A tiktok Video about What Bridza Harness is\n\nDescribe the intent of this task.",
+          "startedAt": "2026-09-19T06:39:30.450Z",
+          "status": "running"
+        },
+        {
+          "tool": "opencode",
+          "model": null,
+          "prompt": "Task: A tiktok Video about What Bridza Harness is",
+          "startedAt": "2026-09-19T15:55:13.012Z",
+          "status": "running"
+        }
+      ]
+    }
+  }
 }
